@@ -18,5 +18,8 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <!-- Android 12+: the phone's own splash shows the app icon on this
+             color (bright or dark with the phone's mode, see splash_colors.xml). -->
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
     </style>
 </resources>

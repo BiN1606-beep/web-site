@@ -8,11 +8,9 @@
     "androidScheme": "https"
   },
   "android": {
-    "allowMixedContent": false,
-    "backgroundColor": "#100f19"
+    "allowMixedContent": false
   },
   "ios": {
-    "backgroundColor": "#100f19",
     "contentInset": "never"
   },
   "plugins": {
@@ -20,7 +18,6 @@
       "launchAutoHide": true,
       "launchShowDuration": 4000,
       "launchFadeOutDuration": 300,
-      "backgroundColor": "#100f19",
       "showSpinner": false,
       "androidScaleType": "CENTER_CROP"
     },

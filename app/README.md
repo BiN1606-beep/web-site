@@ -15,7 +15,7 @@ Nothing here publishes to Google Play or the App Store.
 
 | | In the app | On the website |
 | --- | --- | --- |
-| Icon and splash screen | Osiris planet icon, dark splash, then the site's own animated intro | Home-screen icon if added as a PWA |
+| Icon and splash screen | Bright icon and splash (orange sun) in light mode, dark ones (blue planet) in dark mode, then the site's own animated intro | Home-screen icon if added as a PWA |
 | Haptics | Tick on tabs, bump and boom when opening an orb, success buzz on check-in and finished steps | Short vibration only when installed as a PWA on Android; a normal tab stays silent |
 | Daily reminder | Booked on the phone itself, two weeks ahead; today's is skipped once you check in | Web push from the server (unchanged) |
 | Back button (Android) | Closes the open sheet, then goes back, then leaves the app | Browser's own back |
@@ -33,8 +33,9 @@ nothing, so the website behaves exactly as before.
   splash screen, app/back button).
 - `www/`: the only pages built into the app. `index.html` is never shown;
   `offline.html` shows when the site can't be reached.
-- `assets/`: source images for the icon and splash. `npm run assets` makes
-  every size Android and iOS need from them.
+- `assets/` and `scripts/make-logos.mjs`: the icon and splash images.
+  `npm run assets` draws them from the site's two logos and makes every
+  size Android and iOS need, bright and dark.
 - `android/`: the Android Studio project.
 - `ios/`: the Xcode project (needs a Mac).
 
@@ -85,13 +86,19 @@ once: Settings → General → VPN & Device Management.
 
 ## Change the icon or splash
 
-Replace the images in `assets/` (keep the names and sizes: icons 1024×1024,
-splash 2732×2732) and run:
+The icons and splash screens are drawn from the website's own logos:
+`public/background-logo.png` (bright) and `public/arvid-logo.png` (dark).
+After changing a logo, or the colors and sizes at the top of
+`scripts/make-logos.mjs`, run:
 
 ```sh
 npm run assets
 npx cap sync
 ```
+
+The icon follows the phone's light or dark mode. iPhones do this on
+their own (iOS 18 and newer). On Android it depends on the phone's home
+screen app; the splash screen always follows.
 
 The small white icon in the Android status bar for reminders is
 `android/app/src/main/res/drawable/ic_stat_osiris.xml`.

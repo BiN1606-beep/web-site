@@ -4,7 +4,7 @@
   "private": true,
   "description": "Osiris as a phone app: a Capacitor shell that loads https://osiris-ai.se.",
   "scripts": {
-    "assets": "capacitor-assets generate --android --ios --iconBackgroundColor \"#100f19\" --iconBackgroundColorDark \"#100f19\" --splashBackgroundColor \"#100f19\" --splashBackgroundColorDark \"#100f19\"",
+    "assets": "node scripts/make-logos.mjs",
     "sync": "cap sync",
     "android": "cap open android",
     "ios": "cap open ios"
@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
-    "@capacitor/cli": "^8.6.3"
+    "@capacitor/cli": "^8.6.3",
+    "sharp": "^0.35.6"
   }
 }
