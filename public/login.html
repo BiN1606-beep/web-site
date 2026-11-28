@@ -334,7 +334,16 @@
         color: var(--error);
         overflow-wrap: anywhere;
       }
+
+      /* Google does not allow its sign-in inside apps' built-in browsers
+         (the phone app, js/native-app.js), so the app only offers email. */
+      .is-native-app .google-link,
+      .is-native-app .separator {
+        display: none;
+      }
     </style>
+    <!-- Inside the Osiris phone app: haptics, reminders, back button (js/native-app.js). -->
+    <script src="/js/native-app.js"></script>
   </head>
   <body>
     <main>

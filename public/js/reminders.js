@@ -9,6 +9,12 @@
 // (lua/osiris/push_sender.lua) sends one at your chosen hour on days you
 // haven't checked in. This device's choice of hour is remembered in
 // localStorage only to show it again; the server has its own copy.
+//
+// Inside the phone app (app/, see js/native-app.js) web push does not
+// exist, so the app uses the phone's own scheduler instead ("local
+// notifications"): it books the next two weeks of reminders on the phone,
+// and moves today's out of the way once you have checked in. No server or
+// push service is involved, so it stays free and works for every user.
 const reminderRow = document.querySelector("#reminder-row");
 const reminderHour = document.querySelector("#reminder-hour");
 const reminderToggle = document.querySelector("#reminder-toggle");
@@ -73,6 +79,10 @@ const updateReminderUi = () => {
 };
 
 const setupReminders = async (key) => {
+  if (appReminders.available()) {
+    appReminders.setup();
+    return;
+  }
   reminderKey = key || null;
   reminderRow.hidden = true;
   showReminderHint("");
@@ -100,6 +110,7 @@ const saveReminder = (subscription) => postReminder({
 });
 
 reminderToggle.addEventListener("click", async () => {
+  if (appReminders.available()) return;
   reminderToggle.disabled = true;
   try {
     if (reminderSubscription) {
@@ -146,6 +157,10 @@ reminderHour.addEventListener("change", async () => {
   } catch {
     // Private windows may block storage; the server still has the hour.
   }
+  if (appReminders.available()) {
+    appReminders.changeHour();
+    return;
+  }
   if (!reminderSubscription) return;
   try {
     await saveReminder(reminderSubscription);
@@ -154,3 +169,135 @@ reminderHour.addEventListener("change", async () => {
     showReminderHint(error.message);
   }
 });
+
+// ---- Daily reminders inside the phone app (local notifications) ----
+// The phone keeps a list of reminders booked ahead. Every time Osiris
+// opens, or the streak changes (streak.js sends "osiris:streak"), the list
+// is booked again from scratch: today's reminder is skipped once you have
+// checked in, and the rest say what the server's reminders say.
+const appReminders = (() => {
+  const native = window.osirisNative;
+  const ON_KEY = "osiris-app-reminders";
+  const FIRST_ID = 7001; // ids 7001-7014: one per day for two weeks
+  const DAYS_AHEAD = 14;
+  const ALL_IDS = Array.from({ length: DAYS_AHEAD }, (_, index) => FIRST_ID + index);
+  let streak = null; // { checkedInToday, current, everCheckedIn } from streak.js
+  let active = false;
+
+  const available = () => Boolean(native?.isApp && native.notifications.available());
+
+  const isOn = () => {
+    try {
+      return localStorage.getItem(ON_KEY) === "on";
+    } catch {
+      return false;
+    }
+  };
+  const setOn = (on) => {
+    try {
+      if (on) localStorage.setItem(ON_KEY, "on");
+      else localStorage.removeItem(ON_KEY);
+    } catch {
+      // Without storage the reminders still work until the app is reopened.
+    }
+  };
+
+  // The same words as the server's reminders (lua/osiris/push_sender.lua).
+  const textFor = (daysAway) => {
+    if (streak && !streak.everCheckedIn) {
+      return ["Your first check-in is waiting", "Take one minute: write what you did on your goal today."];
+    }
+    if (daysAway === 0 && streak?.current > 0) {
+      return ["Keep your streak alive", `Your ${streak.current}-day streak is waiting. One line is enough.`];
+    }
+    if (daysAway <= 1) {
+      return ["Keep your streak alive", "You haven't checked in today. One line is enough."];
+    }
+    return ["Your network misses you", "It's been a few days. One check-in today gets you back on track."];
+  };
+
+  const reschedule = async () => {
+    if (!available()) return;
+    try {
+      await native.notifications.cancel(ALL_IDS);
+      if (!isOn()) return;
+      const hour = Number(reminderHour.value) || 20;
+      const now = new Date();
+      const items = [];
+      for (let offset = 0; offset < DAYS_AHEAD; offset += 1) {
+        const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour, 0, 0);
+        if (offset === 0 && (at <= now || streak?.checkedInToday)) continue;
+        // Days away from your last check-in when this reminder shows up.
+        const daysAway = streak?.checkedInToday ? offset - 1 : offset;
+        const [title, body] = textFor(daysAway);
+        items.push({ id: FIRST_ID + offset, title, body, at });
+      }
+      await native.notifications.schedule(items);
+    } catch (error) {
+      showReminderHint(error.message || "Could not book your reminders.");
+    }
+  };
+
+  const updateUi = () => {
+    const on = isOn();
+    reminderToggle.textContent = on ? "Turn off" : "Turn on";
+    showReminderHint(on
+      ? `On for this phone: a reminder at ${reminderHour.selectedOptions[0]?.textContent} on days you haven't checked in.`
+      : "");
+  };
+
+  const setup = async () => {
+    reminderRow.hidden = false;
+    if (!active) {
+      active = true;
+      reminderToggle.addEventListener("click", toggle);
+    }
+    // Permission can be taken away in the phone's settings at any time.
+    if (isOn() && await native.notifications.permission().catch(() => "denied") !== "granted") setOn(false);
+    updateUi();
+    reschedule();
+  };
+
+  const toggle = async () => {
+    reminderToggle.disabled = true;
+    try {
+      if (isOn()) {
+        setOn(false);
+        await reschedule();
+        updateUi();
+        showReminderHint("Reminders are off for this phone.");
+        native.haptic("tap");
+        return;
+      }
+      const permission = await native.notifications.requestPermission();
+      if (permission !== "granted") {
+        showReminderHint("Osiris needs permission to show notifications. Allow it in your phone's settings for Osiris.");
+        native.haptic("warning");
+        return;
+      }
+      setOn(true);
+      await reschedule();
+      updateUi();
+      native.haptic("success");
+    } catch (error) {
+      showReminderHint(error.message || "Could not change your reminder.");
+    } finally {
+      reminderToggle.disabled = false;
+    }
+  };
+
+  document.addEventListener("osiris:streak", (event) => {
+    const next = event.detail;
+    const changed = !streak || streak.checkedInToday !== next.checkedInToday
+      || streak.current !== next.current || streak.everCheckedIn !== next.everCheckedIn;
+    streak = next;
+    if (active && changed) reschedule();
+  });
+
+  const changeHour = async () => {
+    await reschedule();
+    updateUi();
+  };
+
+  return { available, setup, changeHour };
+})();
