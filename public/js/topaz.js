@@ -414,6 +414,8 @@ const tapOrb = async () => {
   const opening = orbOpening;
   if (!opening || opening.done || opening.taps >= TAPS_TO_OPEN) return;
   opening.taps += 1;
+  // Each tap hits harder: tick, bump, and the burst below is a boom.
+  window.osirisNative?.haptic(opening.taps === 1 ? "tap" : "bump");
   const orb = orbDialog.querySelector(".orb-big");
   const dots = orbDialog.querySelectorAll(".orb-taps span");
   dots[opening.taps - 1]?.classList.add("is-done");
@@ -471,6 +473,7 @@ const burstOrb = (amount, topaz) => {
   const tier = amount >= 100 ? "is-max" : amount >= 80 ? "is-rare" : "";
   if (tier) stage.classList.add(tier);
   stage.classList.add("is-burst");
+  window.osirisNative?.haptic("boom");
   orbDialog.querySelector(".orb-taps").hidden = true;
   const still = topazReducedMotion();
 

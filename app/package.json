@@ -1,0 +1,25 @@
+{
+  "name": "osiris-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Osiris as a phone app: a Capacitor shell that loads https://osiris-ai.se.",
+  "scripts": {
+    "assets": "capacitor-assets generate --android --ios --iconBackgroundColor \"#100f19\" --iconBackgroundColorDark \"#100f19\" --splashBackgroundColor \"#100f19\" --splashBackgroundColorDark \"#100f19\"",
+    "sync": "cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/splash-screen": "^8.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.3"
+  }
+}

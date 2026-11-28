@@ -392,7 +392,10 @@ treeCompleteButton.addEventListener("click", async () => {
     treeStatus.textContent = result.completed
       ? "Step complete. A new branch has grown!"
       : "";
-    if (result.completed) celebrateStep(treeCompleteButton);
+    if (result.completed) {
+      celebrateStep(treeCompleteButton);
+      window.osirisNative?.haptic("success");
+    }
   } catch (error) {
     treeStatus.textContent = error.message;
   } finally {
@@ -446,6 +449,7 @@ checkinForm.addEventListener("submit", async (event) => {
     await postProgressTree({ action: "checkin", day: localDay(), note });
     checkinInput.blur();
     renderStreak(progressTreeState);
+    window.osirisNative?.haptic("success");
     treeStatus.textContent = wasWilting
       ? "Checked in. Your network is coming back to life."
       : "Checked in for today.";

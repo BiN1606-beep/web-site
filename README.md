@@ -210,8 +210,20 @@ because it still loads from osiris-ai.se.
   home bar, and no zoom-in when typing.
 
 To test on your own phone, open the site in Chrome (Android) or Safari
-(iPhone) and tap "Get the app". Wrapping it for the app stores (Capacitor)
-is a later step.
+(iPhone) and tap "Get the app".
+
+### The native app (Capacitor)
+
+`app/` wraps Osiris in a real Android and iPhone app with
+[Capacitor](https://capacitorjs.com) (free and open source). The app opens
+https://osiris-ai.se, so a merge to main updates the app too; you only build
+the app again when something in `app/` changes. Inside the app the site
+gets a real home-screen icon and splash screen, haptics on check-ins,
+finished steps, orbs and tabs, the Android back button, and daily
+reminders that the phone schedules itself. `public/js/native-app.js` is the
+only site file that talks to the app; in a browser it does nothing, so the
+website works exactly as before. How to build and run it:
+[app/README.md](app/README.md). Nothing is published to an app store.
 
 ## Daily reminders
 

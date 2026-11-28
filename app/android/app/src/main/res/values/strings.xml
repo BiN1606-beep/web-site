@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Osiris</string>
+    <string name="title_activity_main">Osiris</string>
+    <string name="package_name">se.osirisai.app</string>
+    <string name="custom_url_scheme">se.osirisai.app</string>
+</resources>

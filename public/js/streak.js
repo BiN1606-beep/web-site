@@ -168,6 +168,11 @@ const renderStreak = (tree) => {
   checkinLabel.textContent = streak.checkedInToday ? "Today's check-in" : "What did you do on your step today?";
   checkinButton.textContent = streak.checkedInToday ? "Update" : "Check in";
   renderTopaz(tree?.topaz, streak);
+  // Lets the phone app book its reminders around today's check-in
+  // (js/reminders.js). Nothing listens to this in a browser.
+  document.dispatchEvent(new CustomEvent("osiris:streak", {
+    detail: { checkedInToday: streak.checkedInToday, current: streak.current, everCheckedIn: checkins.length > 0 },
+  }));
   return streak;
 };
 

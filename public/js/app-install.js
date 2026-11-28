@@ -27,8 +27,10 @@
   }
 
   // ---- 2. Running as an installed app? ----
+  // The Capacitor app (js/native-app.js) counts as installed too.
   const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches
-    || window.navigator.standalone === true;
+    || window.navigator.standalone === true
+    || window.osirisNative?.isApp === true;
   if (isStandalone()) root.classList.add("is-standalone");
 
   // ---- 3. Status bar color follows the theme ----
