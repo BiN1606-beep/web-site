@@ -1,6 +1,7 @@
 /* The startup screen: a short "sunrise" intro with the Osiris logo.
-   (index.html holds the markup, js/profile.js removes it after 2.5 s or
-   when the arrow is pressed.) It only shows when the device does not ask
+   (index.html holds the markup, js/profile.js removes it after 2.5 s, or
+   0.65 s for the quick intro later in the day, or when the arrow is
+   pressed.) It only shows when the device does not ask
    for reduced motion, and looks the same in light and dark mode: each mode
    just uses its own logo files.
 
@@ -344,7 +345,46 @@ html.is-dark .startup-shine {
   to { transform: translateY(-8px) scale(1.012); }
 }
 
+/* Only transform and opacity: the phone's graphics chip moves those for
+   free, while a blur over the whole screen made the exit stutter. */
 @keyframes startup-exit {
-  from { opacity: 1; filter: blur(0); transform: scale(1); }
-  to { opacity: 0; filter: blur(8px); transform: scale(1.12); }
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.12); }
+}
+
+/* ---- The quick intro ----
+   Your second and later visits of the day (js/appearance-boot.js): the
+   same logo, but everything lands at once in under half a second and
+   the screen fades out faster. */
+.startup-quick .startup-screen {
+  transition-duration: 300ms;
+}
+
+.startup-quick .startup-screen *,
+.startup-quick .startup-screen *::before,
+.startup-quick .startup-screen *::after {
+  animation-delay: 0s !important;
+  animation-duration: 420ms !important;
+}
+
+.startup-quick .startup-logo-stripe {
+  filter: none;
+  animation-name: startup-stripe-quick;
+}
+
+@keyframes startup-stripe-quick {
+  from { opacity: 0; transform: var(--stripe-from); }
+  to { opacity: 1; transform: none; }
+}
+
+.startup-quick .startup-logo-motion {
+  animation: none;
+}
+
+.startup-quick .startup-screen.is-leaving .startup-logo-motion {
+  animation: startup-exit 300ms cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+
+.startup-quick .launcher-actions.is-appearing {
+  animation-duration: 400ms;
 }

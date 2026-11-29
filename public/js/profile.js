@@ -117,6 +117,9 @@ if (document.documentElement.classList.contains("show-startup")) {
   const page = document.querySelector("main");
   page.inert = true;
 
+  // The quick intro (js/appearance-boot.js) shows the logo for a moment
+  // and leaves faster; css/startup.css speeds up its animations to match.
+  const quick = document.documentElement.classList.contains("startup-quick");
   const finishStartup = () => {
     if (startupScreen.classList.contains("is-leaving")) return;
     const restoreFocus = startupSkip.matches(":focus");
@@ -126,11 +129,11 @@ if (document.documentElement.classList.contains("show-startup")) {
       page.inert = false;
       launcherActions.classList.add("is-appearing");
       if (restoreFocus) launcher.focus();
-    }, 600);
+    }, quick ? 300 : 600);
   };
 
   startupSkip.addEventListener("click", finishStartup);
-  window.setTimeout(finishStartup, 2500);
+  window.setTimeout(finishStartup, quick ? 650 : 2500);
 }
 
 loadCommunitySummary().catch((error) => {

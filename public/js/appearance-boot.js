@@ -13,6 +13,19 @@ if (document.cookie.split(";").some((cookie) => cookie.trim() === "background-th
 }
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   document.documentElement.classList.add("show-startup");
+  // The full intro plays on your first visit of the day. Opening Osiris
+  // again later that day gets a quick version (about 1 second instead of
+  // 3), so the app feels fast when you pop in to check something.
+  try {
+    const today = new Date().toDateString();
+    if (localStorage.getItem("osiris-intro-day") === today) {
+      document.documentElement.classList.add("startup-quick");
+    } else {
+      localStorage.setItem("osiris-intro-day", today);
+    }
+  } catch {
+    // No storage (private mode): always play the full intro.
+  }
 }
 
 (() => {
