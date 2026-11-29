@@ -588,6 +588,36 @@ const revealedSkillKeys = (selected = network.selected) => {
 
 const sameKeys = (first, second) => first.size === second.size && [...first].every((key) => second.has(key));
 
+// Skill dots have no place of their own in a shape, so the shape's pull
+// (towards 0,0, the tree's core) used to drag them far from their steps.
+// Instead each one gets a spot right next to what it belongs to: fanned
+// out in a small ring around the tapped step, or, for a skill shown on
+// its own, in the middle of the steps that trained it.
+const anchorSkillDots = (nodes, tappedStep) => {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const spotOf = (node) => ({ x: node.tx ?? node.x ?? 0, y: node.ty ?? node.y ?? 0 });
+  const skills = nodes.filter((node) => node.kind === "skill");
+  const around = tappedStep && byId.get(tappedStep);
+  const fanned = around ? skills.filter((skill) => skill.stepIds.includes(tappedStep)) : [];
+  const radius = 44 * styleSpread();
+  fanned.forEach((skill, order) => {
+    const center = spotOf(around);
+    // Fan out on the left: the step's name is written to its right.
+    const spreadAngle = Math.min(Math.PI * 1.2, 0.9 * Math.max(fanned.length - 1, 0));
+    const angle = Math.PI - spreadAngle / 2 + (fanned.length > 1 ? order * (spreadAngle / (fanned.length - 1)) : 0);
+    skill.tx = center.x + Math.cos(angle) * radius;
+    skill.ty = center.y + Math.sin(angle) * radius;
+  });
+  for (const skill of skills) {
+    if (fanned.includes(skill)) continue;
+    const steps = skill.stepIds.map((id) => byId.get(id)).filter(Boolean);
+    if (!steps.length) continue;
+    const spots = steps.map(spotOf);
+    skill.tx = spots.reduce((sum, spot) => sum + spot.x, 0) / spots.length + 24;
+    skill.ty = spots.reduce((sum, spot) => sum + spot.y, 0) / spots.length - 24;
+  }
+};
+
 const selectNetworkNode = (id) => {
   if (id !== network.selected) network.confirmingDelete = null;
   const skillsChange = !network.showSkills && !network.playing
@@ -727,6 +757,7 @@ const renderNetwork = (goals = network.goals, sproutId = null, { alpha = null } 
   // which may add a hidden root the branches grow from.
   for (const node of nodes) node.r *= styleDotScale();
   layoutNetworkShape(nodes, links);
+  anchorSkillDots(nodes, tappedStep);
   network.nodes = nodes;
   network.links = links;
 
