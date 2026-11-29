@@ -2,4 +2,6 @@
 <!-- Made by app/scripts/make-logos.mjs. -->
 <resources>
     <color name="splash_background">#f5f2eb</color>
+    <color name="splash_background_light">#f5f2eb</color>
+    <color name="splash_background_dark">#15140f</color>
 </resources>

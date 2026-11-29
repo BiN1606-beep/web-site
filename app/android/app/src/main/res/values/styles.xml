@@ -29,4 +29,20 @@
              smaller circle behind the logo. -->
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
+
+    <!-- Android 13+: MainActivity picks one of these two for the next
+         splash, from the site's sun/moon switch. Their logo and background
+         are fixed (no light/dark folders), so they can never get mixed up:
+         Android sometimes looked up the logo in the phone's mode and the
+         background in the app's mode, giving a blue planet on a light
+         background. -->
+    <style name="AppTheme.NoActionBarLaunch.Light">
+        <item name="windowSplashScreenBackground">@color/splash_background_light</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo_light</item>
+    </style>
+
+    <style name="AppTheme.NoActionBarLaunch.Dark">
+        <item name="windowSplashScreenBackground">@color/splash_background_dark</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo_dark</item>
+    </style>
 </resources>

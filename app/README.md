@@ -103,9 +103,11 @@ iOS 18; on Android the icon's two layers have dark versions in
 until the phone restarts.
 
 The splash screen follows the **app's** look instead: `MainActivity.java`
-reads the site's sun/moon switch (the `background-theme` cookie) and sets
-the app to light or dark to match, so the splash always has the same color
-as the site's intro. On Android 12+ the splash shows only the logo
+reads the site's sun/moon switch (the `background-theme` cookie) and picks
+the next splash to match, so the splash always has the same color as the
+site's intro. On Android 13+ it picks between two splash themes with a
+fixed logo and color each (`AppTheme.NoActionBarLaunch.Light` / `.Dark` in
+`styles.xml`); on Android 12 it sets the app's own light/dark mode. On Android 12+ the splash shows only the logo
 (`drawable-*xxxhdpi/splash_logo.png`), and the site's intro starts with the
 logo in exactly that spot and glides it into place (`.is-native-app` in
 `public/css/startup.css`). If you change a logo's size on the splash
