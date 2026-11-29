@@ -128,7 +128,7 @@ const androidNightIcons = async () => {
   for (const [folder, look] of [["values", "light"], ["values-night", "dark"]]) {
     mkdirSync(join(res, folder), { recursive: true });
     writeFileSync(join(res, folder, "splash_colors.xml"),
-      `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by app/scripts/make-logos.mjs. -->\n<resources>\n    <color name="splash_background">${LOOKS[look].background}</color>\n</resources>\n`);
+      `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by app/scripts/make-logos.mjs. -->\n<resources>\n    <color name="splash_background">${LOOKS[look].background}</color>\n    <color name="splash_background_light">${LOOKS.light.background}</color>\n    <color name="splash_background_dark">${LOOKS.dark.background}</color>\n</resources>\n`);
   }
 };
 
@@ -137,7 +137,16 @@ const androidSplashAndThemedIcon = async () => {
   const res = join(APP, "android", "app", "src", "main", "res");
   // The splash logo: the whole logo picture (not trimmed, so its middle is
   // the same as on the site), on a clear 288dp canvas. xxxhdpi = 4 px per dp.
-  for (const [folder, look] of [["drawable-xxxhdpi", "light"], ["drawable-night-xxxhdpi", "dark"]]) {
+  // splash_logo.png comes in a bright and a night folder (for Android 12,
+  // which picks by the app's mode). Android 13+ gets splash_logo_light and
+  // splash_logo_dark with no mode in the folder name: MainActivity picks
+  // the splash theme itself, so the logo and background always match.
+  for (const [folder, look, name] of [
+    ["drawable-xxxhdpi", "light", "splash_logo.png"],
+    ["drawable-night-xxxhdpi", "dark", "splash_logo.png"],
+    ["drawable-xxxhdpi", "light", "splash_logo_light.png"],
+    ["drawable-xxxhdpi", "dark", "splash_logo_dark.png"],
+  ]) {
     const canvas = 288 * 4;
     const size = LOOKS[look].splashDp * 4;
     const logo = await sharp(LOOKS[look].logo)
@@ -148,7 +157,7 @@ const androidSplashAndThemedIcon = async () => {
     await sharp({ create: { width: canvas, height: canvas, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
       .composite([{ input: logo, gravity: "center" }])
       .png()
-      .toFile(join(res, folder, "splash_logo.png"));
+      .toFile(join(res, folder, name));
   }
 
   // Android 13+ "themed icons": the phone paints this one-color shape in

@@ -11,10 +11,10 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
 
     // The site's sun/moon switch saves "background-theme=dark" or "=light"
-    // as a cookie. The app reads it and sets its own light/dark mode to
-    // match, so the next splash screen (drawn by Android before the site
-    // loads) has the same colors and logo as the site's intro. With no
-    // cookie yet, the app follows the phone, and so does the site.
+    // as a cookie. The app reads it and picks the next splash screen to
+    // match, so the splash (drawn by Android before the site loads) has the
+    // same colors and logo as the site's intro. With no cookie yet, the
+    // splash follows the phone, and so does the site.
     private static final String SITE = "https://osiris-ai.se";
 
     @Override
@@ -30,29 +30,48 @@ public class MainActivity extends BridgeActivity {
         matchSiteLook();
     }
 
-    private void matchSiteLook() {
-        String look = null;
+    private String siteLook() {
         try {
             String cookies = CookieManager.getInstance().getCookie(SITE);
-            if (cookies != null) {
-                for (String cookie : cookies.split(";")) {
-                    String part = cookie.trim();
-                    if (part.equals("background-theme=dark")) look = "dark";
-                    if (part.equals("background-theme=light")) look = "light";
-                }
+            if (cookies == null) return null;
+            for (String cookie : cookies.split(";")) {
+                String part = cookie.trim();
+                if (part.equals("background-theme=dark")) return "dark";
+                if (part.equals("background-theme=light")) return "light";
             }
         } catch (Exception ignored) {
             // No WebView on this phone yet: just follow the phone.
         }
+        return null;
+    }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // Android 12+: the phone itself remembers this per app and uses
-            // it for the splash screen too.
+    private void matchSiteLook() {
+        String look = siteLook();
+        SharedPreferences prefs = getSharedPreferences("osiris_look", MODE_PRIVATE);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Android 13+: choose the splash theme itself. Each one has a
+            // fixed logo and background, so they always belong together.
+            int theme = "dark".equals(look) ? R.style.AppTheme_NoActionBarLaunch_Dark
+                : "light".equals(look) ? R.style.AppTheme_NoActionBarLaunch_Light
+                : R.style.AppTheme_NoActionBarLaunch;
+            if (prefs.getInt("splash_theme", 0) != theme) {
+                getSplashScreen().setSplashScreenTheme(theme);
+                prefs.edit().putInt("splash_theme", theme).apply();
+            }
+            // An earlier version of the app changed the whole app's
+            // light/dark mode instead. Undo that once.
+            if (prefs.getInt("night_mode", -1) != -1) {
+                UiModeManager uiModeManager = getSystemService(UiModeManager.class);
+                if (uiModeManager != null) uiModeManager.setApplicationNightMode(UiModeManager.MODE_NIGHT_AUTO);
+                prefs.edit().remove("night_mode").apply();
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Android 12: the phone remembers the app's own mode and uses it
+            // for the splash screen too.
             int mode = "dark".equals(look) ? UiModeManager.MODE_NIGHT_YES
                 : "light".equals(look) ? UiModeManager.MODE_NIGHT_NO
                 : UiModeManager.MODE_NIGHT_AUTO;
-            // Only tell the phone when it changed since last time.
-            SharedPreferences prefs = getSharedPreferences("osiris_look", MODE_PRIVATE);
             UiModeManager uiModeManager = getSystemService(UiModeManager.class);
             if (uiModeManager != null && prefs.getInt("night_mode", -1) != mode) {
                 uiModeManager.setApplicationNightMode(mode);
