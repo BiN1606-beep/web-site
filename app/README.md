@@ -15,7 +15,7 @@ Nothing here publishes to Google Play or the App Store.
 
 | | In the app | On the website |
 | --- | --- | --- |
-| Icon and splash screen | Bright icon and splash (orange sun) in light mode, dark ones (blue planet) in dark mode, then the site's own animated intro | Home-screen icon if added as a PWA |
+| Icon and splash screen | Bright icon (orange sun) in light mode, dark one (blue planet) in dark mode; the splash matches the site's own light/dark and flows straight into its animated intro | Home-screen icon if added as a PWA |
 | Haptics | Tick on tabs, bump and boom when opening an orb, success buzz on check-in and finished steps | Short vibration only when installed as a PWA on Android; a normal tab stays silent |
 | Daily reminder | Booked on the phone itself, two weeks ahead; today's is skipped once you check in | Web push from the server (unchanged) |
 | Back button (Android) | Closes the open sheet, then goes back, then leaves the app | Browser's own back |
@@ -96,9 +96,21 @@ npm run assets
 npx cap sync
 ```
 
-The icon follows the phone's light or dark mode. iPhones do this on
-their own (iOS 18 and newer). On Android it depends on the phone's home
-screen app; the splash screen always follows.
+The home-screen icon follows the phone's light or dark mode (iPhones from
+iOS 18; on Android the icon's two layers have dark versions in
+`mipmap-night-*`, and Android 13+ "themed icons" use
+`ic_launcher_monochrome.png`). Some home screen apps keep the old icon
+until the phone restarts.
+
+The splash screen follows the **app's** look instead: `MainActivity.java`
+reads the site's sun/moon switch (the `background-theme` cookie) and sets
+the app to light or dark to match, so the splash always has the same color
+as the site's intro. On Android 12+ the splash shows only the logo
+(`drawable-*xxxhdpi/splash_logo.png`), and the site's intro starts with the
+logo in exactly that spot and glides it into place (`.is-native-app` in
+`public/css/startup.css`). If you change a logo's size on the splash
+(`splashDp` in `scripts/make-logos.mjs`), change the same number in
+`public/js/appearance-boot.js`.
 
 The small white icon in the Android status bar for reminders is
 `android/app/src/main/res/drawable/ic_stat_osiris.xml`.

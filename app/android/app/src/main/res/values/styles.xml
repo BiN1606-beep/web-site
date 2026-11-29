@@ -18,8 +18,15 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
-        <!-- Android 12+: the phone's own splash shows the app icon on this
-             color (bright or dark with the phone's mode, see splash_colors.xml). -->
+        <!-- Android 12+: the phone's own splash shows just the logo (no icon
+             square, no white circle behind it) on the same color as the
+             site's intro, so the two melt together. Bright or dark follows
+             the app's mode, which MainActivity keeps in step with the site's
+             sun/moon switch (see splash_colors.xml and drawable-*xxxhdpi/
+             splash_logo.png, both made by app/scripts/make-logos.mjs). -->
         <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <!-- No icon background color on purpose: with one, Android draws a
+             smaller circle behind the logo. -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
 </resources>

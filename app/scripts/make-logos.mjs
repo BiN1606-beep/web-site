@@ -11,12 +11,14 @@
 //   2. runs @capacitor/assets, which cuts the bright set (and the dark
 //      splash) into every size Android and iOS need
 //   3. adds the dark icons itself, because @capacitor/assets only makes one
-//      icon: Android gets mipmap-night-* folders (used when the phone is
-//      in dark mode, if its home screen app supports it) and iOS 18+ gets a
-//      dark appearance in AppIcon.appiconset.
+//      icon: Android gets dark icon layers in mipmap-night-* folders and
+//      iOS 18+ gets a dark appearance in AppIcon.appiconset.
+//   4. Android 12+ splash: the bare logo (no square, no white circle) on the
+//      same color as the site's own intro, in both modes, plus a one-color
+//      "themed icon" layer for Android 13+.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -26,10 +28,17 @@ const PUBLIC = join(APP, "..", "public");
 const ASSETS = join(APP, "assets");
 
 const LOOKS = {
+  // background: the same color as the site's intro screen (--base in
+  //   public/css/themes.css), so the splash melts into the intro.
   // scale: the bright logo has its small moon far to the side, so its sun
-  // looks smaller at the same width; this evens the two out.
-  light: { logo: join(PUBLIC, "background-logo.png"), background: "#f5f2eb", glow: "#f6b94a", scale: 1.12 },
-  dark: { logo: join(PUBLIC, "arvid-logo.png"), background: "#100f19", glow: "#6f9ff0", scale: 1 },
+  //   looks smaller at the same width; this evens the two out.
+  // splashDp: how big the whole logo picture is on the Android 12+ splash.
+  //   Android cuts that splash icon to a circle (192dp wide on a 288dp
+  //   canvas), so this is as big as each logo can be without losing its
+  //   edges. public/js/appearance-boot.js uses the same numbers so the
+  //   site's intro starts with the logo exactly where the splash left it.
+  light: { logo: join(PUBLIC, "background-logo.png"), background: "#f5f2eb", glow: "#f6b94a", scale: 1.12, splashDp: 180 },
+  dark: { logo: join(PUBLIC, "arvid-logo.png"), background: "#15140f", glow: "#6f9ff0", scale: 1, splashDp: 196 },
 };
 
 // The logo cut down to its drawn edges (the PNGs have empty space around).
@@ -101,20 +110,17 @@ const androidNightIcons = async () => {
   for (const folder of readdirSync(res).filter((name) => /^mipmap-[a-z]+dpi$/.test(name))) {
     const night = join(res, folder.replace("mipmap-", "mipmap-night-"));
     mkdirSync(night, { recursive: true });
-    for (const file of readdirSync(join(res, folder)).filter((name) => name.endsWith(".png"))) {
+    // Only the two layers of the adaptive icon get a dark version. A dark
+    // ic_launcher.png here would win over mipmap-anydpi-v26/ic_launcher.xml
+    // in dark mode (Android checks "night" before the Android version), so
+    // the phone would show a flat square picture instead of the adaptive
+    // icon, and the splash would put it inside a white circle.
+    for (const file of ["ic_launcher.png", "ic_launcher_round.png"]) rmSync(join(night, file), { force: true });
+    for (const file of ["ic_launcher_foreground.png", "ic_launcher_background.png"]) {
       const { width } = await sharp(join(res, folder, file)).metadata();
-      let image;
-      if (file === "ic_launcher_foreground.png") {
-        image = await scene("dark", width, 0.74, { glow: false, transparent: true });
-      } else if (file === "ic_launcher_background.png") {
-        image = plain("dark", width);
-      } else {
-        image = await scene("dark", width, 0.64);
-        if (file === "ic_launcher_round.png") {
-          const circle = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width}"><circle cx="${width / 2}" cy="${width / 2}" r="${width / 2}"/></svg>`);
-          image = sharp(await image.toBuffer()).composite([{ input: circle, blend: "dest-in" }]).png();
-        }
-      }
+      const image = file === "ic_launcher_foreground.png"
+        ? await scene("dark", width, 0.74, { glow: false, transparent: true })
+        : plain("dark", width);
       await image.toFile(join(night, file));
     }
   }
@@ -123,6 +129,66 @@ const androidNightIcons = async () => {
     mkdirSync(join(res, folder), { recursive: true });
     writeFileSync(join(res, folder, "splash_colors.xml"),
       `<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by app/scripts/make-logos.mjs. -->\n<resources>\n    <color name="splash_background">${LOOKS[look].background}</color>\n</resources>\n`);
+  }
+};
+
+// ---- 4. Android 12+ splash logo and the themed icon ----
+const androidSplashAndThemedIcon = async () => {
+  const res = join(APP, "android", "app", "src", "main", "res");
+  // The splash logo: the whole logo picture (not trimmed, so its middle is
+  // the same as on the site), on a clear 288dp canvas. xxxhdpi = 4 px per dp.
+  for (const [folder, look] of [["drawable-xxxhdpi", "light"], ["drawable-night-xxxhdpi", "dark"]]) {
+    const canvas = 288 * 4;
+    const size = LOOKS[look].splashDp * 4;
+    const logo = await sharp(LOOKS[look].logo)
+      .resize(size, size, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 }, kernel: "lanczos3" })
+      .png()
+      .toBuffer();
+    mkdirSync(join(res, folder), { recursive: true });
+    await sharp({ create: { width: canvas, height: canvas, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite([{ input: logo, gravity: "center" }])
+      .png()
+      .toFile(join(res, folder, "splash_logo.png"));
+  }
+
+  // Android 13+ "themed icons": the phone paints this one-color shape in
+  // its own colors. Same size as the foreground layer, logo in the safe
+  // middle part.
+  for (const folder of readdirSync(res).filter((name) => /^mipmap-[a-z]+dpi$/.test(name))) {
+    const { width } = await sharp(join(res, folder, "ic_launcher_foreground.png")).metadata();
+    const size = Math.round(width * 0.5);
+    const shape = await sharp(LOOKS.dark.logo)
+      .trim({ threshold: 5 })
+      .resize(size, size, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+      .ensureAlpha()
+      .extractChannel("alpha")
+      .toBuffer();
+    const white = await sharp({ create: { width: size, height: size, channels: 3, background: "#ffffff" } })
+      .joinChannel(shape)
+      .png()
+      .toBuffer();
+    await sharp({ create: { width, height: width, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite([{ input: white, gravity: "center" }])
+      .png()
+      .toFile(join(res, folder, "ic_launcher_monochrome.png"));
+  }
+  const adaptive = `<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by app/scripts/make-logos.mjs. The layers have dark versions in
+     mipmap-night-*, so the icon follows the phone's light or dark mode. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background>
+        <inset android:drawable="@mipmap/ic_launcher_background" android:inset="16.7%" />
+    </background>
+    <foreground>
+        <inset android:drawable="@mipmap/ic_launcher_foreground" android:inset="16.7%" />
+    </foreground>
+    <monochrome>
+        <inset android:drawable="@mipmap/ic_launcher_monochrome" android:inset="16.7%" />
+    </monochrome>
+</adaptive-icon>
+`;
+  for (const file of ["ic_launcher.xml", "ic_launcher_round.xml"]) {
+    writeFileSync(join(res, "mipmap-anydpi-v26", file), adaptive);
   }
 };
 
@@ -145,5 +211,6 @@ const iosDarkIcon = async () => {
 await drawSources();
 runCapacitorAssets();
 await androidNightIcons();
+await androidSplashAndThemedIcon();
 await iosDarkIcon();
 console.log("Bright and dark icons and splash screens are ready. Run `npx cap sync` next.");
