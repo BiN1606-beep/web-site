@@ -37,6 +37,13 @@ case "$homepage_location" in
     *) echo "Expected / to redirect to /welcome, got: $homepage_location" >&2; exit 1 ;;
 esac
 
+# Returning visitors (the intro cookie is set) go straight to sign-in.
+returning_location="$(curl -sS -o /dev/null -w '%{redirect_url}' -b 'osiris_intro_seen=1' "$base_url/")"
+case "$returning_location" in
+    */login) ;;
+    *) echo "Expected a returning visitor on / to go to /login, got: $returning_location" >&2; exit 1 ;;
+esac
+
 welcome_page="$(curl -fsS "$base_url/welcome")"
 printf '%s' "$welcome_page" | grep -q '<title>Osiris | Grow toward your goals</title>'
 printf '%s' "$welcome_page" | grep -q 'href="/login"'
