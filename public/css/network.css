@@ -217,7 +217,27 @@
 .net-bloom .net-core {
   transform-box: fill-box;
   transform-origin: center;
-  animation: tree-sprout 800ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  animation: tree-sprout 800ms cubic-bezier(0.2, 1.6, 0.4, 1) var(--bloom-delay, 0ms) both;
+}
+
+/* Skill dots only appear for the step you tap (js/network.js). Their
+   lines fade in under the blooming dots; only opacity animates, so it
+   stays cheap on phones. */
+.net-link.is-skill {
+  animation: net-skill-line 450ms ease-out both;
+}
+
+@keyframes net-skill-line {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .net-bloom .net-core,
+  .net-link.is-skill {
+    animation: none;
+  }
 }
 
 .net-spark {

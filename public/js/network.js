@@ -214,7 +214,9 @@ const network = {
   goals: [],
   hovered: null,
   selected: null,
-  showSkills: true,
+  // "All skills" button. Off by default: only the tapped step's skills
+  // get dots (see revealedSkillKeys), which keeps phones cool.
+  showSkills: false,
   focusOnly: false,
   lastTree: null,
   playing: false,
@@ -564,20 +566,39 @@ const renderNetworkDetails = () => {
   if (node.skills.length) {
     const chips = createElement("div", "net-chips");
     for (const skill of node.skills) {
-      chips.append(panelButton(skill, "net-chip", () => selectNetworkNode(`skill:${skill.trim().toLowerCase()}`)));
+      chips.append(panelButton(skill, "net-chip", () => selectNetworkNode(skillKey(skill))));
     }
     treeNodeDetails.append(createElement("span", "tree-step-label", "Skills it built"), chips);
   }
 };
 
+const skillKey = (skill) => `skill:${skill.trim().toLowerCase()}`;
+
+// Which skill dots to draw when "All skills" is off. Every skill dot is
+// one more body in the physics and one more thing to paint, and a big
+// network has dozens, so they only appear for what you tapped: a step
+// shows the skills it trains, a skill (from a chip or the panel list)
+// shows itself with lines to all its steps. Nothing tapped, no skills.
+const revealedSkillKeys = (selected = network.selected) => {
+  if (!selected) return new Set();
+  if (selected.startsWith("skill:")) return new Set([selected]);
+  const node = network.cache.get(selected);
+  return new Set(node?.kind === "step" ? node.skills.map(skillKey) : []);
+};
+
+const sameKeys = (first, second) => first.size === second.size && [...first].every((key) => second.has(key));
+
 const selectNetworkNode = (id) => {
   if (id !== network.selected) network.confirmingDelete = null;
-  if (id && id.startsWith("skill:") && !network.showSkills) {
-    network.showSkills = true;
-    netSkillsButton.setAttribute("aria-pressed", "true");
-    renderNetwork();
-  }
+  const skillsChange = !network.showSkills && !network.playing
+    && !sameKeys(revealedSkillKeys(network.selected), revealedSkillKeys(id));
   network.selected = id;
+  if (skillsChange) {
+    // Only a few dots come and go, so nudge the physics gently instead of
+    // shaking the whole network (renderNetwork also redraws the panel).
+    renderNetwork(network.goals, null, { alpha: 0.18 });
+    return;
+  }
   highlightProgressNetwork();
   renderNetworkDetails();
 };
@@ -585,7 +606,8 @@ const selectNetworkNode = (id) => {
 // Builds the dots and lines for a list of goals and updates the graph.
 // `sproutId` is a step that was just completed (it gets a flash), or a
 // list of them (the timelapse grows several paths at once).
-const renderNetwork = (goals = network.goals, sproutId = null) => {
+// `alpha` (optional) is how hard the physics shakes after the change.
+const renderNetwork = (goals = network.goals, sproutId = null, { alpha = null } = {}) => {
   if (!network.sim) setUpProgressNetwork();
   const firstDraw = !network.hasDrawn;
   const shown = network.focusOnly ? goals.filter((goal) => goal.active).slice(0, 1) : goals;
@@ -667,27 +689,38 @@ const renderNetwork = (goals = network.goals, sproutId = null) => {
       links.push({ source: previous, target: id, kind: "chain", grown: isDone || isCurrent, distance: index === 0 ? 46 : 30 });
       previous = id;
       for (const skill of skills) {
-        const key = `skill:${skill.trim().toLowerCase()}`;
+        const key = skillKey(skill);
         if (!skillUses.has(key)) skillUses.set(key, { label: skill, stepIds: [], done: 0 });
         skillUses.get(key).stepIds.push(id);
         if (isDone) skillUses.get(key).done += 1;
       }
     }
   }
-  if (network.showSkills) {
-    for (const [key, skill] of skillUses) {
-      nodes.push(networkNode(key, {
-        kind: "skill",
-        label: skill.label,
-        stepIds: skill.stepIds,
-        done: skill.done,
-        // A skill grows each time a finished step trains it.
-        r: 4 + Math.sqrt(Math.max(skill.done, 1)) * 2.6,
-        charge: -160,
-      }, skill.stepIds[0]));
-      for (const stepId of skill.stepIds) {
-        links.push({ source: stepId, target: key, kind: "skill", distance: 70 });
-      }
+  // Skill dots: all of them with "All skills" on, otherwise only the ones
+  // for the tapped step or skill. They bloom out of the tapped step one
+  // after another, and hidden ones are forgotten so they bloom again next
+  // time instead of popping up where they last floated.
+  const revealed = network.showSkills ? null : revealedSkillKeys();
+  const tappedStep = network.cache.get(network.selected)?.kind === "step" ? network.selected : null;
+  let bloomOrder = 0;
+  for (const key of [...network.cache.keys()]) {
+    if (key.startsWith("skill:") && (!skillUses.has(key) || (revealed && !revealed.has(key)))) network.cache.delete(key);
+  }
+  for (const [key, skill] of skillUses) {
+    if (revealed && !revealed.has(key)) continue;
+    const fresh = !network.cache.has(key);
+    nodes.push(networkNode(key, {
+      kind: "skill",
+      label: skill.label,
+      stepIds: skill.stepIds,
+      done: skill.done,
+      // A skill grows each time a finished step trains it.
+      r: 4 + Math.sqrt(Math.max(skill.done, 1)) * 2.6,
+      charge: -160,
+      bloomDelay: fresh ? Math.min(bloomOrder++, 6) * 70 : 0,
+    }, tappedStep || skill.stepIds[0]));
+    for (const stepId of skill.stepIds) {
+      links.push({ source: stepId, target: key, kind: "skill", distance: 70 });
     }
   }
   // Your style: bigger or smaller dots, and the shape (tree, galaxy, ...)
@@ -760,7 +793,8 @@ const renderNetwork = (goals = network.goals, sproutId = null) => {
     node.status ? `is-${node.status}` : "",
     node.milestone ? "is-milestone" : "",
     node.isNew ? "net-bloom" : "",
-  ].join(" "));
+  ].join(" "))
+    .style("--bloom-delay", (node) => (node.isNew && node.bloomDelay ? `${node.bloomDelay}ms` : null));
   nodeGroups.select(".net-hit")
     .attr("r", (node) => Math.max(node.r + 8, 16))
     .attr("fill", "transparent");
@@ -821,7 +855,7 @@ const renderNetwork = (goals = network.goals, sproutId = null) => {
 
   network.sim.nodes(nodes);
   network.sim.force("link").links(links);
-  network.sim.alpha(firstDraw ? 1 : 0.6).restart();
+  network.sim.alpha(firstDraw ? 1 : alpha ?? 0.6).restart();
   network.hasDrawn = true;
   if (firstDraw) fitProgressNetwork(false);
 
@@ -1012,7 +1046,6 @@ const playNetworkTimelapse = (waitFor = null) => {
 netSkillsButton.addEventListener("click", () => {
   network.showSkills = !network.showSkills;
   netSkillsButton.setAttribute("aria-pressed", String(network.showSkills));
-  if (!network.showSkills && network.selected?.startsWith("skill:")) network.selected = null;
   renderNetwork();
 });
 netFocusOnlyButton.addEventListener("click", () => {
