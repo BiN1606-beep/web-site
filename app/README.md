@@ -98,9 +98,9 @@ npx cap sync
 
 The home-screen icon follows the phone's light or dark mode (iPhones from
 iOS 18; on Android the icon's two layers have dark versions in
-`mipmap-night-*`). There is deliberately no one-color "themed icon"
-layer, so phones that tint app icons leave the Osiris logo in its own
-colors. Some home screen apps keep the old icon until the phone restarts.
+`mipmap-night-*`). With themed icons on (Samsung: "Apply palette to app
+icons") the phone paints `ic_launcher_monochrome.png` in its own colors:
+the sun's shape in light mode, the planet's in dark mode. Some home screen apps keep the old icon until the phone restarts.
 
 The splash screen follows the **app's** look instead: `MainActivity.java`
 reads the site's sun/moon switch (the `background-theme` cookie) and picks
