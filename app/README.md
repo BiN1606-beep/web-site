@@ -98,9 +98,15 @@ npx cap sync
 
 The home-screen icon follows the phone's light or dark mode (iPhones from
 iOS 18; on Android the icon's two layers have dark versions in
-`mipmap-night-*`, and Android 13+ "themed icons" use
-`ic_launcher_monochrome.png`). Some home screen apps keep the old icon
-until the phone restarts.
+`mipmap-night-*`). With themed icons on (Samsung: "Apply palette to app
+icons") the phone paints `ic_launcher_monochrome.png` in its own colors:
+the sun's shape in light mode, the planet's in dark mode.
+
+Samsung's home screen ignores the `mipmap-night-*` layers, so the app
+also swaps its own icon: `AndroidManifest.xml` has two launcher entries
+(`.LauncherLight` with `ic_launcher_light`, `.LauncherDark` with
+`ic_launcher_dark`), and `MainActivity` turns on the one that matches the
+site's sun/moon switch each time the app goes to the background. Some home screen apps keep the old icon until the phone restarts.
 
 The splash screen follows the **app's** look instead: `MainActivity.java`
 reads the site's sun/moon switch (the `background-theme` cookie) and picks
