@@ -29,8 +29,21 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onPause() {
         super.onPause();
+        // The web view keeps new cookies (your light/dark choice, your
+        // sign-in) in memory for a while before writing them to the phone.
+        // Write them now: swapping the home-screen icon can close the app,
+        // and anything not written yet would be forgotten.
+        saveCookies();
         // The switch may have flipped while the app was open.
         matchSiteLook();
+    }
+
+    private void saveCookies() {
+        try {
+            CookieManager.getInstance().flush();
+        } catch (Exception ignored) {
+            // No web view yet: nothing to save.
+        }
     }
 
     @Override
@@ -44,6 +57,7 @@ public class MainActivity extends BridgeActivity {
     // Turns on the bright or the dark home-screen entry (the two
     // activity-alias entries in AndroidManifest.xml) and turns off the other.
     private void matchHomeScreenIcon() {
+        saveCookies();
         try {
             String look = siteLook();
             boolean dark = look != null
