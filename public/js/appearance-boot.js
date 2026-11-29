@@ -70,3 +70,35 @@ if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     // No storage (private window) or nothing saved: the default look.
   }
 })();
+
+// The intro waits for its pictures. Without this the animation started
+// while the logo and wordmark were still downloading, so on a phone you
+// saw them pop in half-drawn instead of the animation. The pictures start
+// downloading right here in <head>, long before the styles would ask for
+// them; once they are decoded, "startup-waiting" goes and the animation
+// plays from its first frame. After 1.5 s it plays anyway (slow network).
+// js/profile.js and js/native-app.js wait for "osiris:startup-ready" too.
+(() => {
+  const root = document.documentElement;
+  const ready = () => {
+    if (window.osirisStartupReady) return;
+    window.osirisStartupReady = true;
+    root.classList.remove("startup-waiting");
+    document.dispatchEvent(new Event("osiris:startup-ready"));
+  };
+  if (!root.classList.contains("show-startup")) {
+    window.osirisStartupReady = true;
+    return;
+  }
+  root.classList.add("startup-waiting");
+  const dark = root.classList.contains("is-dark");
+  const pictures = dark
+    ? ["/arvid-logo.webp", "/arvid-wordmark.webp"]
+    : ["/background-logo.webp", "/arvid-wordmark-bright.webp"];
+  Promise.all(pictures.map((src) => {
+    const image = new Image();
+    image.src = src;
+    return image.decode().catch(() => {});
+  })).then(() => requestAnimationFrame(ready));
+  window.setTimeout(ready, 1500);
+})();

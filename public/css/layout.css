@@ -45,11 +45,11 @@ main.home {
   width: 1.75rem;
   height: 1.75rem;
   margin: -0.25rem -0.15rem -0.25rem -0.3rem;
-  background: url("/background-logo.png") center / contain no-repeat;
+  background: url("/background-logo.webp") center / contain no-repeat;
 }
 
 html.is-dark .brand-sun {
-  background-image: url("/arvid-logo.png");
+  background-image: url("/arvid-logo.webp");
 }
 
 .home-app {
