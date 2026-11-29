@@ -607,6 +607,12 @@ document.addEventListener("pointerdown", (event) => {
     closeNetworkStylePanel(false);
   }
 });
+// On phones the panel is a sheet: drag it down to close it.
+makeSheetDraggable(netStylePanel, {
+  canDrag: () => phoneLayout.matches,
+  close: () => closeNetworkStylePanel(false),
+  flyOut: true,
+});
 netStylePanel.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     event.preventDefault();
