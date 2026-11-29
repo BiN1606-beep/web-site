@@ -133,7 +133,14 @@ if (document.documentElement.classList.contains("show-startup")) {
   };
 
   startupSkip.addEventListener("click", finishStartup);
-  window.setTimeout(finishStartup, quick ? 650 : 2500);
+  // The clock starts when the animation does: js/appearance-boot.js holds
+  // it until the logo pictures are ready.
+  const startClock = () => window.setTimeout(finishStartup, quick ? 650 : 2500);
+  if (window.osirisStartupReady) {
+    startClock();
+  } else {
+    document.addEventListener("osiris:startup-ready", startClock, { once: true });
+  }
 }
 
 loadCommunitySummary().catch((error) => {

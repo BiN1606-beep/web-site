@@ -93,11 +93,23 @@
   // see app/capacitor.config.json). Hide it as soon as the page can paint.
   if (hasPlugin("SplashScreen")) {
     const hideSplash = () => call("SplashScreen", "hide", { fadeOutDuration: 250 }).catch(() => {});
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", hideSplash, { once: true });
-    } else {
-      hideSplash();
-    }
+    // Wait for the intro's logo pictures too (js/appearance-boot.js), so
+    // the splash hands over to an intro that is ready to play.
+    const pageReady = new Promise((resolve) => {
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", resolve, { once: true });
+      } else {
+        resolve();
+      }
+    });
+    const picturesReady = new Promise((resolve) => {
+      if (window.osirisStartupReady) {
+        resolve();
+      } else {
+        document.addEventListener("osiris:startup-ready", resolve, { once: true });
+      }
+    });
+    Promise.all([pageReady, picturesReady]).then(hideSplash);
   }
 
   // ---- 4. Android back button ----
