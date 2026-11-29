@@ -18,7 +18,7 @@
 //      "themed icon" shapes (sun in light mode, planet in dark mode).
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -212,6 +212,50 @@ const androidSplashAndThemedIcon = async () => {
   }
 };
 
+// ---- 5. Fixed bright and dark icons for the in-app switch ----
+// Samsung's home screen ignores the mipmap-night-* layers, so the app also
+// carries two fixed icons, ic_launcher_light and ic_launcher_dark, with no
+// mode in their folder names. AndroidManifest.xml has one launcher entry
+// (activity-alias) for each, and MainActivity turns on the one that
+// matches the site's sun/moon switch.
+const androidFixedIcons = async () => {
+  const res = join(APP, "android", "app", "src", "main", "res");
+  const circle = (width) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width}"><circle cx="${width / 2}" cy="${width / 2}" r="${width / 2}"/></svg>`);
+  for (const folder of readdirSync(res).filter((name) => /^mipmap-[a-z]+dpi$/.test(name))) {
+    const day = join(res, folder);
+    const night = join(res, folder.replace("mipmap-", "mipmap-night-"));
+    for (const layer of ["foreground", "background", "monochrome"]) {
+      copyFileSync(join(day, `ic_launcher_${layer}.png`), join(day, `ic_launcher_${layer}_light.png`));
+      copyFileSync(join(night, `ic_launcher_${layer}.png`), join(day, `ic_launcher_${layer}_dark.png`));
+    }
+    // Old phones (Android 7) without adaptive icons use flat pictures.
+    copyFileSync(join(day, "ic_launcher.png"), join(day, "ic_launcher_light.png"));
+    copyFileSync(join(day, "ic_launcher_round.png"), join(day, "ic_launcher_light_round.png"));
+    const { width } = await sharp(join(day, "ic_launcher.png")).metadata();
+    const dark = await (await scene("dark", width, 0.64)).toBuffer();
+    await sharp(dark).png().toFile(join(day, "ic_launcher_dark.png"));
+    await sharp(dark).composite([{ input: circle(width), blend: "dest-in" }]).png().toFile(join(day, "ic_launcher_dark_round.png"));
+  }
+  for (const look of ["light", "dark"]) {
+    const xml = `<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by app/scripts/make-logos.mjs: the ${look === "light" ? "bright" : "dark"} icon, whatever the phone's mode. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background>
+        <inset android:drawable="@mipmap/ic_launcher_background_${look}" android:inset="16.7%" />
+    </background>
+    <foreground>
+        <inset android:drawable="@mipmap/ic_launcher_foreground_${look}" android:inset="16.7%" />
+    </foreground>
+    <monochrome>
+        <inset android:drawable="@mipmap/ic_launcher_monochrome_${look}" android:inset="16.7%" />
+    </monochrome>
+</adaptive-icon>
+`;
+    writeFileSync(join(res, "mipmap-anydpi-v26", `ic_launcher_${look}.xml`), xml);
+    writeFileSync(join(res, "mipmap-anydpi-v26", `ic_launcher_${look}_round.xml`), xml);
+  }
+};
+
 const iosDarkIcon = async () => {
   const folder = join(APP, "ios", "App", "App", "Assets.xcassets", "AppIcon.appiconset");
   if (!existsSync(folder)) return;
@@ -232,5 +276,6 @@ await drawSources();
 runCapacitorAssets();
 await androidNightIcons();
 await androidSplashAndThemedIcon();
+await androidFixedIcons();
 await iosDarkIcon();
 console.log("Bright and dark icons and splash screens are ready. Run `npx cap sync` next.");
