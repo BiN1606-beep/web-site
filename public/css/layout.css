@@ -36,12 +36,20 @@ main.home {
   text-decoration: none;
 }
 
+/* The Osiris logo next to the name: the orange sun in light mode, the
+   blue planet in dark mode, the same pictures as the intro and the app
+   icon. The pictures have empty space around the drawing, so the box is
+   a bit bigger than the text to make the logo itself text-sized. */
 .brand-sun {
   display: block;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 50%;
-  background: var(--sun);
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.25rem -0.15rem -0.25rem -0.3rem;
+  background: url("/background-logo.png") center / contain no-repeat;
+}
+
+html.is-dark .brand-sun {
+  background-image: url("/arvid-logo.png");
 }
 
 .home-app {

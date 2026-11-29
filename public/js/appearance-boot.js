@@ -8,8 +8,31 @@
 // That used to be a small script written straight into each page, but the
 // site's Content-Security-Policy only runs scripts from files (see
 // lua/security_headers.lua), so it lives here now.
-if (document.cookie.split(";").some((cookie) => cookie.trim() === "background-theme=dark")) {
+// With no saved choice yet, follow the phone's or computer's own mode.
+// (The phone app sets its splash screen from the same cookie, see
+// app/android/.../MainActivity.java, so splash and site always match.)
+const savedBackground = document.cookie.split(";").map((cookie) => cookie.trim())
+  .find((cookie) => cookie.startsWith("background-theme="));
+if (savedBackground
+  ? savedBackground === "background-theme=dark"
+  : window.matchMedia("(prefers-color-scheme: dark)").matches) {
   document.documentElement.classList.add("is-dark");
+}
+
+// Inside the phone app the intro starts where the app's splash screen
+// ends: the logo alone, big and centered. --splash-scale is how much
+// bigger it is there than its spot in the intro. The splash logo picture
+// is 180dp (bright) or 196dp (dark) wide, see LOOKS in
+// app/scripts/make-logos.mjs; the intro's is min(44vw, 360px) wide.
+// (js/native-app.js marks the page as well, but that runs later than the
+// intro's first frame.)
+const capacitor = window.Capacitor;
+if (capacitor && typeof capacitor.isNativePlatform === "function" && capacitor.isNativePlatform()) {
+  const root = document.documentElement;
+  root.classList.add("is-native-app");
+  const splashLogo = root.classList.contains("is-dark") ? 196 : 180;
+  const introLogo = Math.min(window.innerWidth * 0.44, 360);
+  root.style.setProperty("--splash-scale", String(splashLogo / introLogo));
 }
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   document.documentElement.classList.add("show-startup");

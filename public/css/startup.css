@@ -352,6 +352,32 @@ html.is-dark .startup-shine {
   to { opacity: 0; transform: scale(1.12); }
 }
 
+/* ---- In the phone app: carry on from the splash screen ----
+   The app's own splash (drawn by Android before the site loads) shows the
+   logo alone in the middle, on the same background color. So here the
+   logo starts whole, at that same size and spot, and then glides into
+   its place beside the wordmark, like a mascot that walks on stage.
+   js/appearance-boot.js adds .is-native-app and --splash-scale. */
+.is-native-app .startup-logo-art {
+  animation: startup-from-splash 750ms cubic-bezier(0.5, 0, 0.2, 1) 250ms both;
+}
+
+.is-native-app .startup-logo-stripe {
+  opacity: 1;
+  filter: none;
+  animation: none;
+}
+
+@keyframes startup-from-splash {
+  from {
+    transform:
+      translateX(calc((min(94vw, 780px) - min(44vw, 360px)) / 2))
+      scale(var(--splash-scale, 1.2));
+  }
+
+  to { transform: none; }
+}
+
 /* ---- The quick intro ----
    Your second and later visits of the day (js/appearance-boot.js): the
    same logo, but everything lands at once in under half a second and
@@ -378,6 +404,10 @@ html.is-dark .startup-shine {
 }
 
 .startup-quick .startup-logo-motion {
+  animation: none;
+}
+
+.is-native-app.startup-quick .startup-logo-stripe {
   animation: none;
 }
 
