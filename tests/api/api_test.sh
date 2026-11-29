@@ -8,6 +8,10 @@ fail() { echo "FAIL: $*"; exit 1; }
 post() { curl -sS -b $J -c $J -H 'Content-Type: application/json' -o /tmp/out -w '%{http_code}' -X POST "$B/api/progress-tree" -d "$1"; }
 
 code=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' $B/); echo "GET / signed out: $code"; case "$code" in "302 "*/welcome) ;; *) fail "home redirect";; esac
+# The intro is only for the first visit: the redirect above sets a cookie, and
+# with it a signed-out home page visit goes straight to sign-in.
+curl -sS -D - -o /dev/null $B/ | grep -qi '^set-cookie: osiris_intro_seen=1' || fail "intro cookie"
+code=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' -b 'osiris_intro_seen=1' $B/); case "$code" in "302 "*/login) ;; *) fail "returning visitor redirect $code";; esac
 code=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' $B/other.html); case "$code" in "302 "*/login) ;; *) fail "other redirect $code";; esac
 [ "$(curl -sS -o /dev/null -w '%{http_code}' $B/welcome)" = 200 ] || fail welcome
 [ "$(curl -sS -o /dev/null -w "%{http_code}" $B/login)" = 200 ] || fail login

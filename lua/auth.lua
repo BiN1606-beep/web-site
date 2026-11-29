@@ -27,6 +27,33 @@ local handle_google_callback = accounts.handle_google_callback
 local handle_progress_tree = progress.handle_progress_tree
 local handle_community = community.handle_community
 
+-- The welcome page is the introduction for someone who has never been here.
+-- This cookie remembers, per browser (and per phone app, which has its own
+-- web view), that the introduction was already shown or that someone has
+-- signed in here. After that, a signed-out visit to the home page goes
+-- straight to sign-in. It is not secret and holds no account data, so it is
+-- readable by scripts (no HttpOnly) and lasts about two years.
+local INTRO_SEEN_COOKIE = "osiris_intro_seen"
+local INTRO_SEEN_MAX_AGE = 2 * 365 * 24 * 60 * 60
+
+local function remember_intro_seen()
+    if ngx.var["cookie_" .. INTRO_SEEN_COOKIE] == "1" then
+        return
+    end
+    -- nginx can run the page check twice for one visit ("/" then
+    -- "/index.html"), so do not add the same cookie twice.
+    local existing = ngx.header["Set-Cookie"]
+    if type(existing) ~= "table" then
+        existing = { existing }
+    end
+    for _, cookie in ipairs(existing) do
+        if cookie:find(INTRO_SEEN_COOKIE .. "=", 1, true) == 1 then
+            return
+        end
+    end
+    common.set_cookie(INTRO_SEEN_COOKIE, "1", { max_age = INTRO_SEEN_MAX_AGE })
+end
+
 function M.require_page_session()
     local user, database_error = current_user()
     if database_error then
@@ -35,16 +62,20 @@ function M.require_page_session()
         return ngx.exit(ngx.HTTP_SERVICE_UNAVAILABLE)
     end
     if not user then
-        -- Visitors who open the home page see what Osiris is first; other
-        -- pages go straight to sign-in.
+        -- First-time visitors who open the home page see what Osiris is;
+        -- everyone else, and every other page, goes straight to sign-in.
         local uri = ngx.var.uri
-        if uri == "/" or uri == "/index.html" then
+        local first_visit = ngx.var["cookie_" .. INTRO_SEEN_COOKIE] ~= "1"
+        if first_visit and (uri == "/" or uri == "/index.html") then
+            remember_intro_seen()
             ngx.redirect("/welcome", ngx.HTTP_MOVED_TEMPORARILY)
         else
             ngx.redirect("/login", ngx.HTTP_MOVED_TEMPORARILY)
         end
         return false
     end
+    -- Signed in on this device, so the intro is not needed after signing out.
+    remember_intro_seen()
     ngx.ctx.auth_user = user
     return true
 end
