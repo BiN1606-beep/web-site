@@ -170,6 +170,10 @@
       const box = dialog.getBoundingClientRect();
       if (event.clientY < box.top || event.clientX < box.left || event.clientX > box.right) dialog.close();
     });
+    // Drag it down to close it (js/sheet-drag.js, only on the home page).
+    if (typeof makeSheetDraggable === "function") {
+      makeSheetDraggable(dialog, { close: () => dialog.close(), flyOut: true });
+    }
     document.body.append(dialog);
     return dialog;
   };

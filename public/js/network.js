@@ -1029,6 +1029,13 @@ const setNetworkFullscreen = (on) => {
   requestAnimationFrame(() => fitProgressNetwork(true));
 };
 
+// The dot's details sheet in full screen: drag it down to close it.
+makeSheetDraggable(homePanel, {
+  canDrag: () => isNetworkFullscreen() && homePanel.dataset.mode === "node",
+  close: () => selectNetworkNode(null),
+  flyOut: true,
+});
+
 const leaveNetworkFullscreen = () => {
   if (history.state?.netFullscreen) {
     history.back(); // the popstate listener below closes it

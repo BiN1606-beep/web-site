@@ -25,6 +25,9 @@ const openPanel = (dialog, trigger) => {
   }
 };
 
+// The width where panels become bottom sheets (css/phone.css).
+const phoneSheets = window.matchMedia("(max-width: 560px)");
+
 const dialogs = [
   ...launcherItems.map(({ dialogId }) => [
     document.getElementById(dialogId),
@@ -49,6 +52,12 @@ for (const [dialog, dialogTrigger] of dialogs) {
     // The first profile setup has its own Skip button instead.
     if (dialog === profileEditorDialog && isOnboarding) return;
     closePanel(dialog);
+  });
+  // On phones the panels are bottom sheets: drag one down to close it.
+  makeSheetDraggable(dialog, {
+    canDrag: () => phoneSheets.matches && dialog.classList.contains("content-panel")
+      && !(dialog === profileEditorDialog && isOnboarding),
+    close: () => closePanel(dialog),
   });
   dialog.addEventListener("animationend", (event) => {
     // "sheet-down" is the phone version, where panels slide away downwards (css/phone.css).

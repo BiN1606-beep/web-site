@@ -1,0 +1,68 @@
+/* Bottom sheets you can drag down to close (js/sheet-drag.js).
+
+   Each sheet gets a little handle on top that says "drag me". While a
+   finger holds the sheet, the handle stretches and turns green, and the
+   dim backdrop fades as the sheet goes down (--sheet-pull goes 0 -> 1). */
+
+/* The handle. Content panels already draw one in css/phone.css. */
+.install-sheet::before,
+.home-app.is-net-fullscreen .home-panel[data-mode="node"]::before {
+  content: "";
+  position: absolute;
+  top: 0.6rem;
+  left: 50%;
+  width: 2.6rem;
+  height: 0.3rem;
+  border-radius: 999px;
+  background: var(--panel-border, var(--border));
+  transform: translateX(-50%);
+}
+
+.home-app.is-net-fullscreen .home-panel[data-mode="node"] {
+  padding-top: 1.9rem;
+}
+
+@media (max-width: 560px) {
+  .net-style-panel[open] {
+    padding-top: 1.25rem;
+  }
+
+  .net-style-panel::before {
+    content: "";
+    position: absolute;
+    top: 0.45rem;
+    left: 50%;
+    width: 2.4rem;
+    height: 0.28rem;
+    border-radius: 999px;
+    background: var(--panel-border);
+    transform: translateX(-50%);
+  }
+}
+
+/* Holding the sheet: the handle grows and lights up. */
+.content-panel::before,
+.install-sheet::before,
+.net-style-panel::before,
+.home-panel::before {
+  transition: width 160ms ease, background-color 160ms ease;
+}
+
+:is(.content-panel, .install-sheet, .net-style-panel, .home-panel).is-sheet-dragging::before {
+  width: 3.6rem;
+  background: var(--accent, currentColor);
+}
+
+/* The backdrop fades as the sheet goes down. `filter` rather than
+   `opacity`, because the backdrops already fade in with an opacity
+   animation (css/motion.css), which would win. */
+.content-panel::backdrop,
+.install-sheet::backdrop {
+  filter: opacity(calc(1 - var(--sheet-pull, 0) * 0.85));
+}
+
+/* No text selection or tap flashes while dragging. */
+.is-sheet-dragging {
+  -webkit-user-select: none;
+  user-select: none;
+}
