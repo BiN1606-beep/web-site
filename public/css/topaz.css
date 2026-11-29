@@ -581,6 +581,23 @@ html.is-dark {
   font: inherit;
   font-size: 0.92rem;
   cursor: pointer;
+  position: relative;
+  isolation: isolate;
+}
+
+/* The "tap me" glow around the orb button and waiting orbs. It is drawn
+   once on a layer of its own and only fades in and out: animating the
+   glow (box-shadow) itself made the phone repaint it 60 times a second. */
+.orb-chip::after,
+.orb-slot.is-waiting .orb::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 4px var(--topaz-soft), 0 0 14px rgba(247, 189, 82, 0.6);
+  opacity: 0;
+  pointer-events: none;
   animation: orb-call 1.8s ease-in-out infinite;
 }
 
@@ -677,7 +694,6 @@ html.is-dark {
 .orb-slot.is-waiting .orb {
   width: 1.9rem;
   height: 1.9rem;
-  animation: orb-call 1.8s ease-in-out infinite;
 }
 
 /* ---- Opening an orb ---- */
@@ -1008,7 +1024,7 @@ html.is-dark {
 }
 
 @keyframes orb-call {
-  50% { box-shadow: 0 0 0 4px var(--topaz-soft), 0 0 14px rgba(247, 189, 82, 0.6); }
+  50% { opacity: 1; }
 }
 
 @keyframes orb-chip-in {
@@ -1067,7 +1083,8 @@ html.is-dark {
   .orb-big.is-tapped,
   .orb-big.is-dropping,
   .orb-chip,
-  .orb-slot.is-waiting .orb,
+  .orb-chip::after,
+  .orb-slot.is-waiting .orb::after,
   .orb-dialog[open],
   .orb-rays,
   .orb-gem,

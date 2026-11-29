@@ -170,6 +170,12 @@ const netSkillsButton = document.querySelector("#net-skills");
 const netFocusOnlyButton = document.querySelector("#net-focus-only");
 const netRecenterButton = document.querySelector("#net-recenter");
 const netFullscreenButton = document.querySelector("#net-fullscreen");
+
+// Marks the network while it is scrolled out of view, so its pulsing
+// rings rest instead of redrawing something nobody sees (css/network.css).
+new IntersectionObserver(([entry]) => {
+  netStage.classList.toggle("is-offscreen", !entry.isIntersecting);
+}).observe(netStage);
 const homeApp = document.querySelector(".home-app");
 const isNetworkFullscreen = () => homeApp.classList.contains("is-net-fullscreen");
 const netStatDone = document.querySelector("#net-stat-done");
@@ -323,6 +329,10 @@ const setUpProgressNetwork = () => {
     .filter((event) => (event.type === "wheel"
       ? !narrowLayout.matches || event.ctrlKey || event.metaKey
       : !event.button))
+    // While you drag or zoom, every frame redraws the network, so the
+    // pulsing rings pause (css/network.css) to keep it smooth on phones.
+    .on("start", () => treeGrowth.classList.add("is-moving"))
+    .on("end", () => treeGrowth.classList.remove("is-moving"))
     .on("zoom", (event) => {
       network.world.attr("transform", event.transform);
       treeGrowth.classList.toggle("is-zoomed", event.transform.k > 1.5);

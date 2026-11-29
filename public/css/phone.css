@@ -63,9 +63,9 @@ a,
     min-height: var(--bottom-bar-height);
     padding: 0.35rem max(0.6rem, env(safe-area-inset-right)) calc(0.35rem + env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left));
     border-top: 1px solid var(--panel-border);
-    background: color-mix(in srgb, var(--panel) 86%, transparent);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
+    /* Solid, no frosted-glass blur: blurring the page behind the bar again
+       on every frame of scrolling was a big cause of lag on phones. */
+    background: var(--panel);
   }
 
   .launcher,

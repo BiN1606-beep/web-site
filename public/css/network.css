@@ -191,7 +191,7 @@
 
 /* Its gold halo pulses slowly, calmer than today's step. */
 .tree-growth .is-milestone .tree-pulse {
-  animation-duration: 3.4s;
+  animation-duration: 4.8s;
 }
 
 .tree-growth .net-node.is-seed text {
@@ -264,7 +264,18 @@
 .tree-pulse {
   transform-box: fill-box;
   transform-origin: center;
-  animation: tree-pulse 2.2s ease-out infinite;
+  animation: tree-pulse 3.2s ease-out infinite;
+}
+
+/* Rings inside the network can't be handed to the phone's graphics chip
+   like other animations, so each frame of a pulse redraws the whole
+   network. To keep phones cool and smooth the rings rest between pulses,
+   and they wait while the network is scrolled out of view
+   (js/shell.js), while you drag or zoom it, and while a panel covers it. */
+.net-stage.is-offscreen .tree-pulse,
+.tree-growth.is-moving .tree-pulse,
+html:has(dialog.content-panel[open], dialog.my-stats[open], dialog.lesson[open]) .tree-pulse {
+  animation-play-state: paused;
 }
 
 .tree-sprout {
@@ -274,12 +285,14 @@
 }
 
 @keyframes tree-pulse {
-  from {
+  0% {
     opacity: 0.7;
     transform: scale(1);
   }
 
-  to {
+  /* The ring grows out in the first 2.2 s, then rests until the next. */
+  70%,
+  100% {
     opacity: 0;
     transform: scale(1.9);
   }
