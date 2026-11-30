@@ -6,7 +6,7 @@
 
 /* The handle. Content panels already draw one in css/phone.css. */
 .install-sheet::before,
-.home-app.is-net-fullscreen .home-panel[data-mode="node"]::before {
+.home-panel::before {
   content: "";
   position: absolute;
   top: 0.6rem;
@@ -18,8 +18,11 @@
   transform: translateX(-50%);
 }
 
-.home-app.is-net-fullscreen .home-panel[data-mode="node"] {
-  padding-top: 1.9rem;
+/* The home panel is only a bottom sheet on phones (css/network.css). */
+@media (min-width: 821px) {
+  .home-panel::before {
+    display: none;
+  }
 }
 
 @media (max-width: 560px) {

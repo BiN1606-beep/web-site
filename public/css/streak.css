@@ -158,3 +158,173 @@
   filter: saturate(calc(1 - var(--wilt, 0) * 0.85)) brightness(calc(1 - var(--wilt, 0) * 0.35));
   transition: filter 1.2s ease;
 }
+
+/* ---- The streak flame in the header (js/streak.js) ----
+   Like Duolingo: grey until today's step is done, then it lights up,
+   glows and flickers. Orbs and topaz sit next to it (js/topaz.js).
+   Only transform and opacity animate, so it stays cheap on phones. */
+.header-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+.header-stats .orb-chip,
+.header-stats .topaz-chip {
+  margin-left: 0;
+}
+
+.streak-flame {
+  --flame-outer: color-mix(in srgb, var(--muted) 45%, transparent);
+  --flame-inner: color-mix(in srgb, var(--muted) 25%, var(--panel));
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.65rem 0.22rem 0.4rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.streak-flame b {
+  font-variant-numeric: tabular-nums;
+}
+
+.streak-flame svg {
+  width: 1.15rem;
+  height: 1.35rem;
+  overflow: visible;
+  transform-origin: 50% 90%;
+}
+
+.streak-flame-outer {
+  fill: var(--flame-outer);
+}
+
+.streak-flame-inner {
+  fill: var(--flame-inner);
+}
+
+/* The glow: a soft orange light behind the flame that only fades. */
+.streak-flame::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 0.95rem;
+  width: 2.4rem;
+  height: 2.4rem;
+  margin: -1.2rem 0 0 -1.2rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 150, 0, 0.55), rgba(255, 150, 0, 0) 68%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.streak-flame.is-lit {
+  --flame-outer: #ff9600;
+  --flame-inner: #ffd23f;
+  border-color: color-mix(in srgb, #ff9600 45%, var(--panel-border));
+  background: color-mix(in srgb, #ff9600 12%, var(--panel));
+  color: #d96a00;
+}
+
+html.is-dark .streak-flame.is-lit {
+  color: #ffae3d;
+}
+
+.streak-flame.is-lit::before {
+  animation: flame-glow 2.4s ease-in-out infinite;
+}
+
+.streak-flame.is-lit svg {
+  animation: flame-flicker 1.6s ease-in-out infinite;
+}
+
+/* The moment it lights: the flame jumps up and a ring of light flashes. */
+.streak-flame.is-lighting svg {
+  animation: flame-light 650ms cubic-bezier(0.2, 1.6, 0.4, 1), flame-flicker 1.6s 650ms ease-in-out infinite;
+}
+
+.streak-flame.is-lighting::before {
+  animation: flame-burst 650ms ease-out, flame-glow 2.4s 650ms ease-in-out infinite;
+}
+
+@keyframes flame-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes flame-flicker {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+
+  30% {
+    transform: scale(0.96, 1.05) rotate(-2deg);
+  }
+
+  60% {
+    transform: scale(1.03, 0.97) rotate(1.5deg);
+  }
+}
+
+@keyframes flame-light {
+  0% {
+    transform: scale(0.4) translateY(4px);
+  }
+
+  60% {
+    transform: scale(1.35) translateY(-2px);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes flame-burst {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+
+  100% {
+    opacity: 0.6;
+    transform: scale(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streak-flame.is-lit::before {
+    animation: none;
+    opacity: 0.8;
+  }
+
+  .streak-flame.is-lit svg,
+  .streak-flame.is-lighting svg {
+    animation: none;
+  }
+}
+
+/* The flames rest while a sheet or the lesson covers the screen. */
+html:has(dialog.content-panel[open], dialog.lesson[open]) .streak-flame * ,
+html:has(dialog.content-panel[open], dialog.lesson[open]) .streak-flame::before {
+  animation-play-state: paused;
+}

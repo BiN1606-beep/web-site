@@ -4,8 +4,9 @@
 // these files share one set of top-level names, so the order matters.
 
 // ---- Daily streak ----
-// The server stores one check-in per day as "YYYY-MM-DD" in the
-// user's own time zone. Everything here works on those date strings,
+// Like Duolingo: finishing today's step is what keeps the streak. The
+// server saves that as the day's check-in ("Finished step: ..."), one per
+// day as "YYYY-MM-DD" in the user's own time zone. Everything here works on those date strings,
 // so daylight-saving changes and time zones can't shift a day.
 
 // Today (or another moment) as "YYYY-MM-DD" in the local time zone.
@@ -102,6 +103,27 @@ const computeStreak = (checkins, today = localDay(), purchases = []) => {
   };
 };
 
+// The flame in the header. Grey until today's step is done, then it
+// lights up and glows. It gives a little burst on the moment it lights.
+const renderStreakFlame = (streak) => {
+  const wasLit = streakFlame.classList.contains("is-lit");
+  streakFlame.hidden = false;
+  streakFlame.classList.toggle("is-lit", streak.checkedInToday);
+  streakFlame.classList.toggle("is-wilting", streak.missed > 0);
+  streakFlameCount.textContent = String(streak.current);
+  if (streak.checkedInToday && !wasLit && streakFlame.dataset.shown) {
+    streakFlame.classList.remove("is-lighting");
+    void streakFlame.offsetWidth;
+    streakFlame.classList.add("is-lighting");
+  }
+  streakFlame.dataset.shown = "true";
+  const days = `${streak.current} day${streak.current === 1 ? "" : "s"}`;
+  streakFlame.setAttribute("aria-label", streak.checkedInToday
+    ? `${days} streak. Today's step is done.`
+    : `${days} streak. Finish today's step to keep it.`);
+  streakFlame.title = streak.checkedInToday ? "Streak kept today" : "Finish today's step to light it";
+};
+
 const renderStreak = (tree) => {
   const checkins = Array.isArray(tree?.checkins) ? tree.checkins : [];
   const today = localDay();
@@ -109,8 +131,7 @@ const renderStreak = (tree) => {
   const wilt = Math.min(streak.missed, FULL_WILT_DAYS) / FULL_WILT_DAYS;
   netStage.style.setProperty("--wilt", String(wilt));
   streakCard.classList.toggle("is-wilting", streak.missed > 0);
-  checkinCard.classList.toggle("is-wilting", streak.missed > 0);
-  // A dot on the Today tab until you've checked in today.
+  // A dot on the Today tab until today's step is done.
   setPanelTabDot("today", !streak.checkedInToday);
 
   // The number gives a little bump when the streak grows.
@@ -122,11 +143,7 @@ const renderStreak = (tree) => {
   streakCount.dataset.shown = "true";
   streakCount.textContent = String(streak.current);
   streakCountLabel.textContent = "day streak";
-  todayStreak.textContent = String(streak.current);
   const allFreezes = streak.freezes + streak.boughtFreezes;
-  todayStreakLabel.textContent = allFreezes
-    ? `day streak · ${allFreezes} ${allFreezes === 1 ? "freeze" : "freezes"}`
-    : "day streak";
   streakBest.textContent = [
     allFreezes ? `${allFreezes} ${allFreezes === 1 ? "freeze" : "freezes"}` : "",
     streak.best > streak.current ? `Best: ${streak.best}` : "",
@@ -142,7 +159,7 @@ const renderStreak = (tree) => {
     item.classList.toggle("is-frozen", streak.frozenDays.has(day));
     item.classList.toggle("is-today", offset === 0);
     const weekday = new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "narrow" });
-    const dayState = streak.days.has(day) ? "checked in" : streak.frozenDays.has(day) ? "covered by a freeze" : "no check-in";
+    const dayState = streak.days.has(day) ? "step done" : streak.frozenDays.has(day) ? "covered by a freeze" : "no check-in";
     item.setAttribute("aria-label", `${new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "long" })}: ${dayState}`);
     const dot = document.createElement("span");
     dot.className = "streak-dot";
@@ -150,23 +167,7 @@ const renderStreak = (tree) => {
     streakWeek.append(item);
   }
 
-  const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
-  if (streak.missed > 0) {
-    streakMessage.textContent = `Your network is wilting: ${plural(streak.missed, "day")} missed. Check in today to bring it back to life.`;
-  } else if (!streak.checkedInToday && streak.frozenDays.has(shiftDay(today, -1))) {
-    streakMessage.textContent = `A freeze saved your ${streak.current}-day streak yesterday. Check in today so you don't need another.`;
-  } else if (streak.checkedInToday) {
-    streakMessage.textContent = "You showed up today. Come back tomorrow to keep the streak going.";
-  } else if (streak.current > 0) {
-    streakMessage.textContent = `Check in before midnight to keep your ${streak.current}-day streak.`;
-  } else {
-    streakMessage.textContent = "Check in every day to build a streak. Miss a day and your network starts to wilt.";
-  }
-
-  // Don't overwrite what the user is typing.
-  if (document.activeElement !== checkinInput) checkinInput.value = streak.todayNote;
-  checkinLabel.textContent = streak.checkedInToday ? "Today's check-in" : "What did you do on your step today?";
-  checkinButton.textContent = streak.checkedInToday ? "Update" : "Check in";
+  renderStreakFlame(streak);
   renderTopaz(tree?.topaz, streak);
   // Lets the phone app book its reminders around today's check-in
   // (js/reminders.js). Nothing listens to this in a browser.
@@ -176,3 +177,11 @@ const renderStreak = (tree) => {
   return streak;
 };
 
+
+// Tapping the flame opens your goal card on Progress, where the week of
+// streak days and the freezes are.
+streakFlame.addEventListener("click", () => {
+  if (network.selected) selectNetworkNode(null);
+  showPanelTab("progress");
+  setHomePanelOpen(true);
+});

@@ -1,8 +1,9 @@
 /* The home screen layout: network stage, side panel and top navigation. */
 
-/* Home: one screen, like Obsidian's graph view. A slim header on top,
-   the progress network fills the space, and a panel on the right
-   shows today's step or whatever you click in the network. */
+/* Home: one screen, like Obsidian's graph view. A slim header on top and
+   the progress network fills all the rest, on every screen size. The
+   panel (your focus goal, or the dot you tap) opens as a card over the
+   network: see "Full-screen network" in css/network.css. */
 html,
 body {
   height: 100%;
@@ -53,9 +54,10 @@ html.is-dark .brand-sun {
 }
 
 .home-app {
+  position: relative;
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -68,7 +70,6 @@ html.is-dark .brand-sun {
   min-width: 0;
   padding: 1.4rem 1.25rem 2rem;
   overflow-y: auto;
-  border-left: 1px solid var(--panel-border);
   background: var(--panel);
 }
 
@@ -77,27 +78,11 @@ html.is-dark .brand-sun {
   display: none !important;
 }
 
-@media (max-width: 820px) {
-  html,
-  body,
-  main.home {
-    height: auto;
-  }
-
-  .home-app {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .net-stage {
-    height: 62vh;
-    min-height: 360px;
-  }
-
-  .home-panel {
-    overflow: visible;
-    border-top: 1px solid var(--panel-border);
-    border-left: 0;
-  }
+/* The page itself never scrolls: the network fills it and the cards
+   over it scroll on their own. */
+html,
+body {
+  overflow: hidden;
 }
 
 /* Top navigation: icon plus a visible text label, so people can

@@ -205,15 +205,15 @@ const appReminders = (() => {
   // The same words as the server's reminders (lua/osiris/push_sender.lua).
   const textFor = (daysAway) => {
     if (streak && !streak.everCheckedIn) {
-      return ["Your first check-in is waiting", "Take one minute: write what you did on your goal today."];
+      return ["Your first step is waiting", "Finish today's step to light your streak flame."];
     }
     if (daysAway === 0 && streak?.current > 0) {
-      return ["Keep your streak alive", `Your ${streak.current}-day streak is waiting. One line is enough.`];
+      return ["Keep your streak alive", `Your ${streak.current}-day streak is waiting. Finish today's step to keep it.`];
     }
     if (daysAway <= 1) {
-      return ["Keep your streak alive", "You haven't checked in today. One line is enough."];
+      return ["Keep your streak alive", "Your flame is still grey today. Finish your step to light it."];
     }
-    return ["Your network misses you", "It's been a few days. One check-in today gets you back on track."];
+    return ["Your network misses you", "It's been a few days. Finish one step today to get back on track."];
   };
 
   const reschedule = async () => {

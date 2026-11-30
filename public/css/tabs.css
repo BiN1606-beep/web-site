@@ -69,37 +69,6 @@
   line-height: 1.45;
 }
 
-/* ---- Today: the check-in card ---- */
-.checkin-card {
-  display: grid;
-  gap: 0.55rem;
-  padding: 0.8rem 0.9rem;
-  border: 1px solid var(--panel-border);
-  border-radius: 0.8rem;
-  background: var(--surface);
-}
-
-.checkin-card.is-wilting {
-  border-color: var(--area-career);
-}
-
-.checkin-streak {
-  display: flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  margin: 0;
-}
-
-.checkin-streak b {
-  font-size: 1.25rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.checkin-streak span:last-child {
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
 /* ---- Today: the "More" menu for less common actions ---- */
 .more-menu > summary {
   width: fit-content;
