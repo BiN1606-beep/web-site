@@ -263,14 +263,19 @@ const showAppearanceChoices = () => {
   }
 };
 
-// The font tiles show each font, so all of them are fetched the first
-// time Settings opens (not before, to keep the first visit light).
+// The font tiles show each font, so all of them are fetched, but only
+// when you scroll near the tiles. Fetching them as soon as Settings opened
+// made the page lay itself out again each time one of the 16 fonts
+// arrived, right while the sheet slid in, so it stuttered on phones.
 const loadAllFontPreviews = () => addFontLink(googleFontsHref(APPEARANCE_FONTS));
-const settingsPanelElement = document.querySelector("#settings-panel");
-if (settingsPanelElement) {
-  new MutationObserver(() => {
-    if (settingsPanelElement.open) loadAllFontPreviews();
-  }).observe(settingsPanelElement, { attributes: true, attributeFilter: ["open"] });
+const fontRows = [headingFontRow, textFontRow].filter(Boolean);
+if (fontRows.length) {
+  const nearFontRows = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    nearFontRows.disconnect();
+    loadAllFontPreviews();
+  }, { rootMargin: "200px 0px" });
+  for (const row of fontRows) nearFontRows.observe(row);
 }
 
 document.querySelector("#appearance-reset")?.addEventListener("click", () => {

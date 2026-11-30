@@ -247,6 +247,15 @@ html.is-dark body .background-toggle .moon-icon {
   margin-top: 2rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--panel-border);
+  /* Sections you haven't scrolled to yet are skipped when Settings opens,
+     so the sheet slides in without first laying out all the theme and
+     font tiles (about 3x quicker to open on a phone). 400px is a guess
+     of a section's height until it has been shown once. The clip margin
+     keeps the sideways font rows, which reach past the section's edges,
+     from being cut off. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 400px;
+  overflow-clip-margin: 40px;
 }
 
 .settings-section h2 {

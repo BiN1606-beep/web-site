@@ -887,7 +887,19 @@ const renderNetwork = (goals = network.goals, sproutId = null, { alpha = null } 
 
   network.sim.nodes(nodes);
   network.sim.force("link").links(links);
-  network.sim.alpha(firstDraw ? 1 : alpha ?? 0.6).restart();
+  if (firstDraw && !network.playing) {
+    // The first drawing (each time the app opens) is laid out before the
+    // screen paints: the physics runs all its steps at once and the dots
+    // are drawn once, in their final place. Letting it play out instead
+    // meant about 4 seconds of the whole network being redrawn every
+    // frame while it settled, which made the app feel slow on phones.
+    network.sim.alpha(1).stop();
+    const steps = Math.ceil(Math.log(network.sim.alphaMin()) / Math.log(1 - network.sim.alphaDecay()));
+    network.sim.tick(steps);
+    network.sim.on("tick")();
+  } else {
+    network.sim.alpha(firstDraw ? 1 : alpha ?? 0.6).restart();
+  }
   network.hasDrawn = true;
   if (firstDraw) fitProgressNetwork(false);
 
