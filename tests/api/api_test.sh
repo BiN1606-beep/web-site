@@ -114,6 +114,46 @@ EVIL='{"endpoint":"https://evil.example.com/fcm.googleapis.com/","keys":{"p256dh
 [ "$(psql -tAc 'SELECT count(*) FROM push_subscriptions')" = 0 ] || fail "unsub row"
 echo "reminders ok"
 
+# ---- Osiris Plus: free accounts get the core, Plus unlocks the rest ----
+# Every lock is checked on the server (lua/osiris/plus.lua).
+curl -sS -b $J -o /tmp/out $B/api/progress-tree
+jq -e '.tree.plus.active == false and .tree.plus.max_goals == 3 and .tree.max_goals == 3 and .tree.plus.coach_left == 5 and .tree.plus.coach_limit == 5' /tmp/out >/dev/null || { cat /tmp/out; fail "free plan in payload"; }
+WEEKDAY=$(date -u +%u)
+MONDAY=$(date -u -d "@$(( $(date +%s) - (WEEKDAY - 1) * 86400 ))" +%F)
+[ "$(post "{\"action\":\"weekly_review\",\"weekStart\":\"$MONDAY\",\"day\":\"$TODAY\"}")" = 403 ] || { cat /tmp/out; fail "free weekly review"; }
+jq -e '.plus_required == "review"' /tmp/out >/dev/null || fail "review lock reason"
+# Keep evolving: lock checked after "finish your goal first".
+psql -q -c "UPDATE user_progress_trees SET completed_count = 3 WHERE user_id = (SELECT id FROM auth_users WHERE email='t@test.se')"
+[ "$(post '{"action":"evolve","dream":"Run a marathon"}')" = 403 ] || { cat /tmp/out; fail "free evolve"; }
+jq -e '.plus_required == "evolve"' /tmp/out >/dev/null || fail "evolve lock reason"
+psql -q -c "UPDATE user_progress_trees SET completed_count = 0 WHERE user_id = (SELECT id FROM auth_users WHERE email='t@test.se')"
+# Coach messages: 5 a day. A failed AI answer gives the message back.
+[ "$(post '{"action":"chat","message":"hi"}')" != 403 ] || { cat /tmp/out; fail "first coach message locked"; }
+[ "$(psql -tAc 'SELECT coalesce(sum(messages), 0) FROM coach_message_usage')" = 0 ] || fail "failed AI answer should not use a message"
+psql -q -c "INSERT INTO coach_message_usage (user_id, day, messages) SELECT id, (now() AT TIME ZONE 'UTC')::date, 5 FROM auth_users WHERE email='t@test.se' ON CONFLICT (user_id, day) DO UPDATE SET messages = 5"
+[ "$(post '{"action":"chat","message":"hi"}')" = 403 ] || { cat /tmp/out; fail "sixth coach message"; }
+jq -e '.plus_required == "coach"' /tmp/out >/dev/null || fail "coach lock reason"
+[ "$(post '{"action":"adjust","message":"change it"}')" = 403 ] || fail "adjust counts as a coach message"
+curl -sS -b $J -o /tmp/out $B/api/progress-tree
+jq -e '.tree.plus.coach_left == 0' /tmp/out >/dev/null || { cat /tmp/out; fail "coach_left 0"; }
+# Goals: 3 for free. Extra goals made before the limit are kept.
+psql -q -c "INSERT INTO user_progress_trees (user_id, tree_data, completed_count, is_active) SELECT id, '{\"goal\":\"Extra\",\"area\":\"Mind\",\"summary\":\"s\",\"steps\":[{\"title\":\"a\",\"description\":\"d\",\"why\":\"w\"}]}', 0, false FROM auth_users, generate_series(1, 2) WHERE email='t@test.se'"
+[ "$(post '{"action":"start_new"}')" = 403 ] || { cat /tmp/out; fail "fourth goal for free"; }
+jq -e '.plus_required == "goals"' /tmp/out >/dev/null || fail "goals lock reason"
+[ "$(psql -tAc "SELECT count(*) FROM user_progress_trees WHERE tree_data IS NULL")" = 0 ] || fail "locked start_new left an interview row"
+# "I want Plus" is remembered once.
+[ "$(post '{"action":"plus_wish"}')" = 200 ] || { cat /tmp/out; fail "plus wish"; }
+[ "$(post '{"action":"plus_wish"}')" = 200 ] || fail "plus wish twice"
+jq -e '.plus.wished == true' /tmp/out >/dev/null || fail "wished in answer"
+[ "$(psql -tAc 'SELECT count(*) FROM plus_wishes')" = 1 ] || fail "one wish row"
+# With Plus everything opens up.
+psql -q -c "INSERT INTO plus_members (user_id, source) SELECT id, 'gift' FROM auth_users WHERE email='t@test.se'"
+curl -sS -b $J -o /tmp/out $B/api/progress-tree
+jq -e '.tree.plus.active == true and .tree.max_goals == 8 and (.tree.plus | has("coach_left") | not)' /tmp/out >/dev/null || { cat /tmp/out; fail "plus payload"; }
+[ "$(post '{"action":"chat","message":"hi"}')" != 403 ] || { cat /tmp/out; fail "plus coach locked"; }
+psql -q -c "DELETE FROM user_progress_trees WHERE tree_data->>'goal' = 'Extra'"
+echo "osiris plus ok"
+
 # ---- Weekly review ----
 WEEKDAY=$(date -u +%u)
 MONDAY=$(date -u -d "@$(( $(date +%s) - (WEEKDAY - 1) * 86400 ))" +%F)

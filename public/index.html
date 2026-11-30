@@ -46,6 +46,7 @@
     <link rel="stylesheet" href="/css/appearance.css">
     <link rel="stylesheet" href="/css/tabs.css">
     <link rel="stylesheet" href="/css/lesson.css">
+    <link rel="stylesheet" href="/css/plus.css">
     <link rel="stylesheet" href="/css/charts.css">
     <link rel="stylesheet" href="/css/my-stats.css">
     <link rel="stylesheet" href="/css/devtools.css">
@@ -432,6 +433,12 @@
           <button class="save-button" id="settings-edit-profile" type="button" disabled>Edit Profile</button>
           <button class="save-button" id="sign-out" type="button">Sign out</button>
         </section>
+        <!-- Free or Plus, and a button to the Plus screen (js/plus.js). -->
+        <section class="settings-section plus-settings" aria-labelledby="plus-settings-title">
+          <h2 id="plus-settings-title">Osiris Plus</h2>
+          <p id="plus-settings-status" role="status">Loading your plan...</p>
+          <button class="save-button" id="plus-settings-open" type="button">See Plus</button>
+        </section>
         <!-- Add Osiris to the phone's home screen (js/app-install.js). -->
         <section class="settings-section" aria-labelledby="app-title">
           <h2 id="app-title">Osiris app</h2>
@@ -447,7 +454,7 @@
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/></svg>Your password is scrambled, never stored</li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/></svg>You choose what friends see (Community, Privacy)</li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Goal chats go to our AI helper (Groq) only to plan your steps</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 8 8 8"/></svg>No ads. Your data is never sold</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 8 8 8"/></svg>Your data is never sold</li>
           </ul>
           <p id="safety-status" role="status" aria-live="polite"></p>
           <div class="safety-actions">
@@ -767,6 +774,7 @@
     <script src="/js/streak.js"></script>
     <script src="/js/topaz.js"></script>
     <script src="/js/goals.js"></script>
+    <script src="/js/plus.js"></script>
     <script src="/js/lesson.js"></script>
     <script src="/js/evolve.js"></script>
     <script src="/js/routines.js"></script>

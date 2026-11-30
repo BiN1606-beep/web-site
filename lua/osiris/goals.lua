@@ -8,6 +8,7 @@ local cjson = require "cjson.safe"
 local M = {}
 local common = require "osiris.common"
 local topaz = require "osiris.topaz"
+local plus = require "osiris.plus"
 
 local database_query = common.database_query
 local decode_json_value = common.decode_json_value
@@ -329,7 +330,9 @@ local function progress_tree_payload(row, user_id)
     view.weekly_review = load_latest_review(user_id)
     -- Topaz gems and bought streak freezes (lua/osiris/topaz.lua).
     view.topaz = topaz.load_topaz(user_id)
-    view.max_goals = MAX_GOALS
+    -- Free or Plus, and what that unlocks (lua/osiris/plus.lua).
+    view.plus = plus.status(user_id)
+    view.max_goals = view.plus.max_goals
     return view
 end
 

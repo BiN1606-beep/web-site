@@ -1,0 +1,498 @@
+/* Osiris Plus (public/js/plus.js): the Plus screen, the "Plus" pill on
+   locked buttons, the coach messages left today, and the ad screen after
+   the daily task. Plus uses gold (--sun) so it stands apart from the green
+   of the free app. */
+
+:root {
+  --plus: var(--sun);
+  --plus-soft: color-mix(in srgb, var(--sun) 16%, transparent);
+  --plus-text: #2a1d05;
+}
+
+/* ---- The "Plus" pill on a locked button ---- */
+
+.is-plus-locked::after {
+  content: "Plus";
+  display: inline-block;
+  margin-left: 0.45em;
+  padding: 0.08em 0.5em 0.1em;
+  border-radius: 999px;
+  background: var(--plus);
+  color: var(--plus-text);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  vertical-align: 0.12em;
+}
+
+/* ---- Coach messages left today ---- */
+
+.plus-coach-meter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.plus-coach-dots {
+  display: inline-flex;
+  gap: 0.22rem;
+}
+
+.plus-coach-dots i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--panel-border);
+}
+
+.plus-coach-dots i.is-left {
+  background: var(--accent);
+}
+
+/* ---- The emblem ---- */
+
+.plus-emblem {
+  display: block;
+  width: 6.5rem;
+  height: 6.5rem;
+}
+
+.plus-emblem.is-big {
+  width: 8.5rem;
+  height: 8.5rem;
+}
+
+.plus-emblem svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.plus-emblem-glow {
+  fill: var(--plus-soft);
+}
+
+.plus-emblem-ring {
+  fill: none;
+  stroke: var(--plus);
+  stroke-width: 3;
+  stroke-dasharray: 18 10;
+  transform-origin: 60px 60px;
+}
+
+.plus-emblem-orbit {
+  transform-origin: 60px 60px;
+}
+
+.plus-emblem-leaf {
+  fill: var(--leaf);
+}
+
+.plus-emblem-cross {
+  fill: var(--plus);
+  transform-origin: 60px 60px;
+}
+
+/* ---- The Plus screen ---- */
+
+.plus-dialog {
+  width: min(94vw, 25rem);
+  max-width: none;
+  max-height: 92vh;
+  padding: 1.4rem 1.2rem 1.2rem;
+  border: 1px solid color-mix(in srgb, var(--plus) 45%, var(--panel-border));
+  border-radius: 1.5rem;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 20px 45px var(--shadow);
+  text-align: center;
+  overflow-y: auto;
+}
+
+.plus-dialog[open] {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+}
+
+.plus-dialog::backdrop,
+.plus-ad::backdrop {
+  background: var(--backdrop);
+}
+
+.plus-close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.7rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.plus-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+}
+
+.plus-lead {
+  margin: -0.3rem 0 0.2rem;
+  color: var(--muted);
+}
+
+.plus-features {
+  display: grid;
+  gap: 0.45rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.plus-feature {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.9rem;
+  background: var(--base);
+}
+
+.plus-feature.is-wanted {
+  border-color: var(--plus);
+  background: var(--plus-soft);
+}
+
+.plus-feature-words {
+  display: grid;
+}
+
+.plus-feature-words small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.plus-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.7rem;
+  background: var(--plus-soft);
+}
+
+.plus-icon svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: color-mix(in srgb, var(--plus) 75%, var(--text));
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plus-feature.is-unlocked .plus-icon {
+  background: var(--accent-soft);
+}
+
+.plus-feature.is-unlocked .plus-icon svg {
+  stroke: var(--accent);
+}
+
+.plus-price {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+}
+
+.plus-price b {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.plus-soon {
+  margin-left: 0.3rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.plus-cta {
+  width: 100%;
+}
+
+/* Gold button for buying Plus (the free app's buttons stay green). */
+.plus-dialog:not(.is-active) .plus-cta,
+.plus-ad .plus-cta {
+  background: var(--plus);
+  color: var(--plus-text);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--plus) 60%, black);
+}
+
+.plus-dialog:not(.is-active) .plus-cta:active:not(:disabled),
+.plus-ad .plus-cta:active:not(:disabled) {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--plus) 60%, black);
+}
+
+.plus-cta.is-wished:disabled {
+  opacity: 1;
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: none;
+}
+
+.plus-status {
+  min-height: 1.2em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.plus-free {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+/* ---- The ad screen ---- */
+
+.plus-ad {
+  width: min(94vw, 26rem);
+  max-width: none;
+  min-height: min(32rem, 90vh);
+  padding: 1.2rem 1.2rem 1.4rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(circle at 50% 30%, var(--plus-soft), transparent 60%),
+    var(--panel);
+  color: var(--text);
+  box-shadow: 0 20px 45px var(--shadow);
+  text-align: center;
+}
+
+.plus-ad[open] {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.9rem;
+}
+
+.plus-ad-tag {
+  position: absolute;
+  top: 0.9rem;
+  left: 1rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.4rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* The countdown: a ring that empties, then becomes a close button. */
+.plus-ad-skip {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.7rem;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.plus-ad-skip:disabled {
+  cursor: default;
+}
+
+.plus-ad-ring,
+.plus-ad-count {
+  grid-area: 1 / 1;
+}
+
+.plus-ad-ring svg {
+  width: 2.2rem;
+  height: 2.2rem;
+  transform: rotate(-90deg);
+}
+
+.plus-ad-track,
+.plus-ad-left {
+  fill: none;
+  stroke-width: 3;
+}
+
+.plus-ad-track {
+  stroke: var(--panel-border);
+}
+
+.plus-ad-left {
+  stroke: var(--plus);
+  stroke-dasharray: 94.25;
+  stroke-dashoffset: 0;
+  stroke-linecap: round;
+}
+
+.plus-ad-skip.is-ready .plus-ad-ring {
+  opacity: 0;
+}
+
+.plus-ad-count {
+  font-size: 0.95rem;
+}
+
+.plus-ad-skip.is-ready .plus-ad-count {
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.plus-ad-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+}
+
+.plus-ad-perks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plus-ad-perks li {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 0.6rem 0.4rem;
+  border-radius: 0.9rem;
+  background: var(--base);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.plus-ad-later {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.plus-ad-later:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---- Motion ---- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .plus-dialog[open],
+  .plus-ad[open] {
+    animation: plus-in 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  }
+
+  .plus-dialog[open].is-closing {
+    animation: plus-out 0.18s ease-in forwards;
+  }
+
+  .plus-emblem-ring {
+    animation: plus-spin 14s linear infinite;
+  }
+
+  .plus-emblem-orbit {
+    animation: plus-spin 7s linear infinite reverse;
+  }
+
+  .plus-emblem-glow {
+    animation: plus-glow 2.4s ease-in-out infinite;
+    transform-origin: 60px 60px;
+  }
+
+  [open] .plus-emblem-cross {
+    animation: plus-pop 0.6s 0.1s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+
+  .plus-feature,
+  .plus-ad-perks li {
+    animation: plus-rise 0.4s calc(0.12s + var(--i, 0) * 0.06s) ease-out both;
+  }
+
+  .plus-ad-perks li:nth-child(2) { --i: 1; }
+  .plus-ad-perks li:nth-child(3) { --i: 2; }
+  .plus-ad-perks li:nth-child(4) { --i: 3; }
+
+  .plus-feature.is-wanted {
+    animation:
+      plus-rise 0.4s calc(0.12s + var(--i, 0) * 0.06s) ease-out both,
+      plus-nudge 1.4s 0.6s ease-in-out 2;
+  }
+
+  .plus-ad[open] .plus-ad-left {
+    animation: plus-countdown var(--ad-seconds, 5s) linear forwards;
+  }
+
+  .plus-ad-ring {
+    transition: opacity 0.2s ease;
+  }
+}
+
+@keyframes plus-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes plus-out {
+  to { opacity: 0; transform: translateY(12px) scale(0.97); }
+}
+
+@keyframes plus-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes plus-glow {
+  0%, 100% { opacity: 0.7; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes plus-pop {
+  from { opacity: 0; transform: scale(0.2) rotate(-90deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes plus-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes plus-nudge {
+  0%, 100% { transform: none; }
+  50% { transform: scale(1.03); }
+}
+
+@keyframes plus-countdown {
+  to { stroke-dashoffset: 94.25; }
+}

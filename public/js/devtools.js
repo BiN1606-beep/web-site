@@ -74,6 +74,10 @@ const fetchDevSnapshot = async () => {
 
 // After an action the rest of the page should show the new state too.
 const refreshPageAfterDev = (result) => {
+  // Only keys this page itself saves, so an action can't clear others.
+  if (result.forget === "osiris_plus_ad_day") {
+    try { localStorage.removeItem(result.forget); } catch { /* storage may be blocked */ }
+  }
   if (result.reload) {
     window.setTimeout(() => window.location.reload(), 700);
     return;
