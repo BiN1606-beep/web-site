@@ -76,6 +76,15 @@ fi
 echo "Running database migrations..."
 "$REPO/db/migrate.sh"
 
+# The version stamp on the page's scripts and styles: the commit just
+# deployed (lua/osiris/asset_version.lua). Phones keep stamped files, so
+# a new stamp on every deploy is what makes them fetch the new ones. It is
+# read when OpenResty reloads below.
+asset_version_tmp="$(mktemp "$REPO/lua/.asset_version.XXXXXX")"
+git rev-parse --short=12 HEAD > "$asset_version_tmp"
+chmod 644 "$asset_version_tmp"
+mv -f "$asset_version_tmp" "$REPO/lua/asset_version.txt"
+
 # Test OpenResty configuration
 echo "Testing OpenResty configuration..."
 sudo "$OPENRESTY" -p "$REPO/" -c nginx.conf -t
