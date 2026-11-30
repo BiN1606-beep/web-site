@@ -156,7 +156,13 @@ const renderProgressTree = (tree) => {
   const sproutIndex = previousCount !== null && tree.completed_count === previousCount + 1
     ? previousCount
     : -1;
+  const justFinished = tree.finished && progressTreeState?.exists && !progressTreeState.finished
+    && progressTreeState.goal === tree.goal;
   progressTreeState = tree;
+  renderHomeGoalPill(tree);
+  // No goal yet (or an interview going on) lives in the goal sheet, and so
+  // does "Keep evolving" when a goal gets finished: open it for them.
+  if (!tree.exists || justFinished) setHomePanelOpen(true);
   const conversation = Array.isArray(tree.conversation) ? tree.conversation : [];
   const hasConversation = conversation.length > 0;
   treeEmptyState.hidden = tree.exists || hasConversation;
@@ -266,6 +272,7 @@ const loadProgressTree = async () => {
       treeStatus.textContent = error.message;
       treeEmptyState.hidden = false;
       treeView.hidden = true;
+      setHomePanelOpen(true);
     } finally {
       progressTreeRequest = null;
     }

@@ -162,14 +162,18 @@ const drawProgressTree = (tree, sproutIndex = -1) => {
 // denser the more you finish. Names only show on hover or click.
 // Node objects are kept between redraws (in `network.cache`) so the
 // layout doesn't jump when something changes; only new dots appear.
-// One goal is your "focus": its current step is the card in the panel.
+// One goal is your "focus": tapping its current step opens today's card.
 const netStage = document.querySelector("#net-stage");
 const netControls = document.querySelector("#net-controls");
 const netLegend = document.querySelector("#net-legend");
 const netSkillsButton = document.querySelector("#net-skills");
 const netFocusOnlyButton = document.querySelector("#net-focus-only");
 const netRecenterButton = document.querySelector("#net-recenter");
-const netFullscreenButton = document.querySelector("#net-fullscreen");
+const homeGoalPill = document.querySelector("#home-goal-pill");
+const homeGoalName = document.querySelector("#home-goal-name");
+const homeGoalStep = document.querySelector("#home-goal-step");
+const homeGoalRingFill = document.querySelector("#home-goal-ring-fill");
+const homePanelClose = document.querySelector("#home-panel-close");
 
 // Marks the network while it is scrolled out of view, so its pulsing
 // rings rest instead of redrawing something nobody sees (css/network.css).
@@ -177,7 +181,6 @@ new IntersectionObserver(([entry]) => {
   netStage.classList.toggle("is-offscreen", !entry.isIntersecting);
 }).observe(netStage);
 const homeApp = document.querySelector(".home-app");
-const isNetworkFullscreen = () => homeApp.classList.contains("is-net-fullscreen");
 const netStatDone = document.querySelector("#net-stat-done");
 const netStatGoals = document.querySelector("#net-stat-goals");
 const netStatSkills = document.querySelector("#net-stat-skills");
@@ -185,8 +188,6 @@ const netGoalList = document.querySelector("#net-goal-list");
 const netTopSkills = document.querySelector("#net-top-skills");
 const treeNodeDetails = document.querySelector("#tree-node-details");
 const homePanel = document.querySelector("#progress-tree-page");
-// On phones the page scrolls, so wheel/trackpad zoom needs Ctrl there.
-const narrowLayout = window.matchMedia("(max-width: 820px)");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const AREA_COLORS = {
   Health: "var(--area-health)",
@@ -328,9 +329,7 @@ const setUpProgressNetwork = () => {
 
   network.zoom = d3.zoom()
     .scaleExtent([0.3, 4])
-    .filter((event) => (event.type === "wheel"
-      ? !narrowLayout.matches || event.ctrlKey || event.metaKey
-      : !event.button))
+    .filter((event) => event.type === "wheel" || !event.button)
     // While you drag or zoom, every frame redraws the network, so the
     // pulsing rings pause (css/network.css) to keep it smooth on phones.
     .on("start", () => treeGrowth.classList.add("is-moving"))
@@ -340,7 +339,7 @@ const setUpProgressNetwork = () => {
       treeGrowth.classList.toggle("is-zoomed", event.transform.k > 1.5);
     });
   svg.call(network.zoom).on("dblclick.zoom", null);
-  svg.on("click", () => selectNetworkNode(null));
+  svg.on("click", () => closeHomeSheets());
 
   // The forces read your style (js/network-style.js): "Pull" makes the
   // lines stronger, "Spread" pushes dots apart, and a shape gives every
@@ -465,14 +464,23 @@ const renderNetworkDetails = () => {
     treeNodeDetails.hidden = true;
     return;
   }
+  // A dot's card replaces the goal sheet, so only one sheet is open.
+  setHomePanelOpen(false);
   homePanel.dataset.mode = "node";
   treeNodeDetails.hidden = false;
   treeNodeDetails.replaceChildren();
+  treeNodeDetails.classList.remove("is-today");
   const heading = createElement("div");
-  // In full screen the details are a sheet over the network, so the button
-  // just closes it.
-  const backLabel = isNetworkFullscreen() ? "✕ Close" : "← Back to today's step";
-  treeNodeDetails.append(panelButton(backLabel, "net-back", () => selectNetworkNode(null)), heading);
+  treeNodeDetails.append(panelButton("✕ Close", "net-back", () => selectNetworkNode(null)), heading);
+
+  // Today's step of your focus goal: a small card with just the title,
+  // how many tasks and how long, and Start. What the step is about is the
+  // lesson's first card, so it isn't repeated here.
+  if (node.kind === "step" && node.status === "current" && goalById(node.goalId)?.active
+      && progressTreeState?.current_step) {
+    renderTodayStepCard(heading);
+    return;
+  }
 
   if (node.kind === "area") {
     heading.append(createElement("span", "tree-step-label", "Life area"), createElement("h2", "", node.label));
@@ -791,13 +799,6 @@ const renderNetwork = (goals = network.goals, sproutId = null, { alpha = null } 
         .on("click", (event, node) => {
           event.stopPropagation();
           if (network.playing || node.kind === "seed") return;
-          // The focus goal's step for today lives in the panel's main card.
-          if (node.status === "current" && goalById(node.goalId)?.active) {
-            selectNetworkNode(null);
-            if (isNetworkFullscreen()) leaveNetworkFullscreen();
-            treeCurrentStep.scrollIntoView({ behavior: "smooth", block: "nearest" });
-            return;
-          }
           selectNetworkNode(network.selected === node.id ? null : node.id);
         })
         .call(d3.drag()
@@ -1088,54 +1089,77 @@ netFocusOnlyButton.addEventListener("click", () => {
 });
 netRecenterButton.addEventListener("click", () => fitProgressNetwork(true));
 
-// ---- Full screen (phones) ----
-// On a phone the network is only part of a long page. Full screen lets it
-// fill the screen; a tapped dot's details then open as a sheet over it.
-// Entering adds a browser history entry, so the phone's back button (or
-// Escape, or the Close button) leaves full screen instead of the site.
-const setNetworkFullscreen = (on) => {
-  homeApp.classList.toggle("is-net-fullscreen", on);
-  document.documentElement.classList.toggle("net-fullscreen-open", on);
-  netFullscreenButton.setAttribute("aria-pressed", String(on));
-  netFullscreenButton.textContent = on ? "✕ Close" : "⛶ Full screen";
-  renderNetworkDetails();
-  // The stage changed size; fit the network to it once the layout settles.
-  requestAnimationFrame(() => fitProgressNetwork(true));
+// ---- Full-screen network ----
+// The network always fills the screen. Everything else opens as a card
+// over it: on phones a bottom sheet, on computers a card on the right.
+// - Tapping a dot opens its card (today's step gets a tiny one, above).
+// - The goal pill at the bottom opens your focus goal: progress, check-in,
+//   routines and the Progress and Week tabs.
+// Close a card with ✕, Escape, a tap on the empty network, or (phones)
+// by dragging it down.
+const setHomePanelOpen = (open) => {
+  homeApp.classList.toggle("is-panel-open", open);
+  homeGoalPill.setAttribute("aria-expanded", String(open));
 };
 
-// The dot's details sheet in full screen: drag it down to close it.
+const closeHomeSheets = () => {
+  if (network.selected) selectNetworkNode(null);
+  setHomePanelOpen(false);
+};
+
+homeGoalPill.addEventListener("click", () => {
+  if (network.selected) selectNetworkNode(null);
+  setHomePanelOpen(!homeApp.classList.contains("is-panel-open"));
+});
+homePanelClose.addEventListener("click", () => setHomePanelOpen(false));
+
 makeSheetDraggable(homePanel, {
-  canDrag: () => isNetworkFullscreen() && homePanel.dataset.mode === "node",
-  close: () => selectNetworkNode(null),
+  canDrag: () => homePanel.dataset.mode === "node" || homeApp.classList.contains("is-panel-open"),
+  close: closeHomeSheets,
   flyOut: true,
 });
 
-const leaveNetworkFullscreen = () => {
-  if (history.state?.netFullscreen) {
-    history.back(); // the popstate listener below closes it
-  } else {
-    setNetworkFullscreen(false);
-  }
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !document.querySelector("dialog[open]")) closeHomeSheets();
+});
+
+// The small card for today's step. Start opens the lesson (js/lesson.js),
+// the same as the Start button on the goal sheet.
+const renderTodayStepCard = (heading) => {
+  const step = progressTreeState.current_step;
+  const tasks = Array.isArray(step.tasks) ? step.tasks.length : 0;
+  treeNodeDetails.classList.add("is-today");
+  heading.className = "today-pop-head";
+  heading.append(createElement("span", "tree-step-chip is-today", "Today's step"), createElement("h2", "", step.title));
+  const facts = createElement("div", "today-pop-facts");
+  if (tasks) facts.append(createElement("span", "today-pop-fact is-tasks", `${tasks} ${tasks === 1 ? "task" : "tasks"}`));
+  if (step.time) facts.append(createElement("span", "today-pop-fact is-time", step.time));
+  if (facts.childElementCount) treeNodeDetails.append(facts);
+  // "Continue" when some tasks are already ticked, like the lesson button.
+  treeNodeDetails.append(panelButton(lessonStartButton.textContent || "Start", "save-button game-button today-pop-start", () => {
+    selectNetworkNode(null);
+    openLesson();
+  }));
 };
 
-netFullscreenButton.addEventListener("click", () => {
-  if (isNetworkFullscreen()) {
-    leaveNetworkFullscreen();
+// The pill shows the focus goal and a ring that fills as you go.
+// Called by renderProgressTree (js/goals.js) after every server answer.
+const renderHomeGoalPill = (tree) => {
+  const interviewing = !tree.exists && Array.isArray(tree.conversation) && tree.conversation.length > 0;
+  homeGoalPill.hidden = false;
+  homeGoalPill.classList.toggle("is-empty", !tree.exists);
+  if (!tree.exists) {
+    homeGoalName.textContent = interviewing ? "Your new goal" : "Set my first goal";
+    homeGoalStep.textContent = interviewing ? "Keep answering" : "10 quick questions";
+    homeGoalRingFill.style.strokeDashoffset = "1";
     return;
   }
-  history.pushState({ netFullscreen: true }, "");
-  setNetworkFullscreen(true);
-});
-
-window.addEventListener("popstate", () => {
-  if (isNetworkFullscreen()) setNetworkFullscreen(false);
-});
-
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && isNetworkFullscreen() && !document.querySelector("dialog[open]")) {
-    leaveNetworkFullscreen();
-  }
-});
+  homeGoalName.textContent = tree.goal;
+  homeGoalStep.textContent = tree.finished
+    ? "Goal reached"
+    : `Step ${tree.completed_count + 1} of ${tree.total_steps}`;
+  homeGoalRingFill.style.strokeDashoffset = String(1 - (Number(tree.progress) || 0) / 100);
+};
 
 // A short burst of leaves from the button when a step is completed.
 const celebrateStep = (origin) => {
