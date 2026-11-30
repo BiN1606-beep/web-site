@@ -122,7 +122,7 @@ with psycopg.connect(autocommit=True) as db:
     assert headers["ttl"] == "43200", headers
     check_vapid(headers)
     message = decrypt(body)
-    assert message["title"] == "Your first check-in is waiting", message
+    assert message["title"] == "Your first step is waiting", message
     remaining = [row[0] for row in db.execute("SELECT endpoint FROM push_subscriptions ORDER BY id")]
     assert remaining == [PUSH_BASE + "/ok", PUSH_BASE + "/nogoal"], remaining  # 410 and evil removed
 

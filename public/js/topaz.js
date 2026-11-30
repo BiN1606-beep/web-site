@@ -1,6 +1,6 @@
 // Topaz: crystals you get from orbs and spend on streak freezes.
 //
-// Orbs are the only reward. Every finished daily task (your check-in, or a
+// Orbs are the only reward. Every finished daily task (today's step, or a
 // check-in on a shared goal) gives one orb. You tap it open and it gives
 // 20 to 100 topaz. The server decides the amount when the orb is made and
 // pays it when you open it (db/migrations/016_topaz_orbs.sql,
@@ -8,7 +8,7 @@
 //
 // This file draws:
 //  * the topaz crystal icon used everywhere,
-//  * the topaz counter and the waiting-orb button on the Today tab,
+//  * the topaz counter and the waiting-orb button in the header,
 //  * the orb opening (tap, tap, tap, burst, collect),
 //  * the orb shelf on the Progress tab (the last 7 days),
 //  * the little shop where you buy a streak freeze.
@@ -187,7 +187,7 @@ topazChip.hidden = true;
 const topazChipCount = document.createElement("b");
 topazChipCount.textContent = "0";
 topazChip.append(topazIcon(), topazChipCount);
-document.querySelector(".checkin-streak")?.append(orbChip, topazChip);
+document.querySelector("#header-stats").append(orbChip, topazChip);
 
 // The orb shelf on the Progress tab (its card is in index.html).
 const orbCard = document.querySelector("#orb-card");
@@ -676,7 +676,7 @@ const drawTopazShop = () => {
   earn.className = "topaz-earn";
   const range = `${topaz.orb_min || 20}–${topaz.orb_max || 100}`;
   for (const [label, done] of [
-    ["Daily check-in", Boolean(streak.checkedInToday)],
+    ["Today's step", Boolean(streak.checkedInToday)],
     [`Shared goals (up to ${topaz.max_shared_per_day || 3} a day)`, false],
   ]) {
     const row = document.createElement("li");

@@ -445,28 +445,6 @@ treeUndoButton.addEventListener("click", async () => {
   }
 });
 
-checkinForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const note = checkinInput.value.trim();
-  if (!note) return;
-  const wasWilting = streakCard.classList.contains("is-wilting");
-  checkinButton.disabled = true;
-  treeStatus.textContent = "Saving your check-in...";
-  try {
-    await postProgressTree({ action: "checkin", day: localDay(), note });
-    checkinInput.blur();
-    renderStreak(progressTreeState);
-    window.osirisNative?.haptic("success");
-    treeStatus.textContent = wasWilting
-      ? "Checked in. Your network is coming back to life."
-      : "Checked in for today.";
-  } catch (error) {
-    treeStatus.textContent = error.message;
-  } finally {
-    checkinButton.disabled = false;
-  }
-});
-
 // A page left open overnight should notice that a new day began.
 const refreshStreakIfVisible = () => {
   if (document.visibilityState === "visible" && progressTreeState?.exists) renderStreak(progressTreeState);

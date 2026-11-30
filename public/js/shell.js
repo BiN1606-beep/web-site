@@ -210,15 +210,9 @@ const streakCount = document.querySelector("#streak-count");
 const streakCountLabel = document.querySelector("#streak-count-label");
 const streakBest = document.querySelector("#streak-best");
 const streakWeek = document.querySelector("#streak-week");
-const streakMessage = document.querySelector("#streak-message");
-// The short streak line on the Today tab, next to the check-in.
-const checkinCard = document.querySelector("#checkin-card");
-const todayStreak = document.querySelector("#today-streak");
-const todayStreakLabel = document.querySelector("#today-streak-label");
-const checkinForm = document.querySelector("#checkin-form");
-const checkinLabel = document.querySelector("#checkin-label");
-const checkinInput = document.querySelector("#checkin-input");
-const checkinButton = document.querySelector("#checkin-button");
+// The streak flame in the header: glowing once today's step is done.
+const streakFlame = document.querySelector("#streak-flame");
+const streakFlameCount = document.querySelector("#streak-flame-count");
 const treeUndoButton = document.querySelector("#tree-undo");
 const treeStepTime = document.querySelector("#tree-step-time");
 const treeStepHowContainer = document.querySelector("#tree-step-how-container");
