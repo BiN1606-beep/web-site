@@ -8,6 +8,7 @@ local cjson = require "cjson.safe"
 local M = {}
 local common = require "osiris.common"
 local goals = require "osiris.goals"
+local plus = require "osiris.plus"
 
 local respond = common.respond
 local database_query = common.database_query
@@ -259,6 +260,18 @@ function M.converse(user, row, body)
                 interview_answer_count = interview_answer_count + 1
             end
         end
+        -- The goal limit is checked again here (not only on "+ Add a new
+        -- goal"), so no other way into an interview can grow an extra goal.
+        local counts = database_query([[
+            SELECT count(*) AS goal_count FROM public.user_progress_trees
+            WHERE user_id = $1 AND tree_data IS NOT NULL
+        ]], user.id)
+        if not counts then
+            return respond(ngx.HTTP_SERVICE_UNAVAILABLE, { error = "Could not load your goals." })
+        end
+        if (tonumber(counts[1].goal_count) or 0) >= plus.max_goals(user.id) then
+            return plus.locked("goals")
+        end
         if interview_answer_count >= 10 then
             return respond(ngx.HTTP_CONFLICT, { error = "The guided interview is complete. Your skill tree is being prepared." })
         end
@@ -273,6 +286,29 @@ function M.converse(user, row, body)
     end
     if action == "chat" and (not row or not decode_json_value(row.tree_data, nil)) then
         return respond(ngx.HTTP_CONFLICT, { error = "Start the guided interview to create your personalized skill tree." })
+    end
+
+    -- Free accounts get a few coach messages a day (lua/osiris/plus.lua).
+    -- The interview that builds a goal is not counted: making a goal is
+    -- part of the free core.
+    local respond = respond
+    if not is_interview_answer then
+        local allowed = plus.use_coach_message(user.id)
+        if allowed == nil then
+            return respond(ngx.HTTP_SERVICE_UNAVAILABLE, { error = "The AI coach is temporarily unavailable." })
+        end
+        if not allowed then
+            return plus.locked("coach")
+        end
+        -- From here on, any answer that isn't a success gives the message
+        -- back, so a failed AI request doesn't use up the day's messages.
+        local plain_respond = respond
+        respond = function(status, body)
+            if status ~= ngx.HTTP_OK then
+                plus.refund_coach_message(user.id)
+            end
+            return plain_respond(status, body)
+        end
     end
 
     if not row then
@@ -590,6 +626,11 @@ function M.weekly_review(user, row, body)
     if not tree then
         return respond(ngx.HTTP_CONFLICT, { error = "Create a goal before asking for a weekly review." })
     end
+    -- The weekly coach review is part of Osiris Plus. A review you already
+    -- got stays visible (goals.load_latest_review), only new ones are locked.
+    if not plus.is_plus(user.id) then
+        return plus.locked("review")
+    end
     if not valid_checkin_day(body.weekStart) or not valid_checkin_day(body.day) then
         return respond(ngx.HTTP_BAD_REQUEST, { error = "The review dates are invalid." })
     end
@@ -746,6 +787,10 @@ function M.evolve(user, row, body, max_goals)
     local dream = body.dream:gsub("^%s+", ""):gsub("%s+$", "")
     if #dream < 3 or #dream > 1000 then
         return respond(ngx.HTTP_BAD_REQUEST, { error = "Describe your goal in 3 to 1000 characters." })
+    end
+    -- Keep evolving is part of Osiris Plus (lua/osiris/plus.lua).
+    if not plus.is_plus(user.id) then
+        return plus.locked("evolve")
     end
 
     local counts = database_query([[

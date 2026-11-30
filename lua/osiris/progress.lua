@@ -13,6 +13,7 @@ local coach = require "osiris.coach"
 local network_style = require "osiris.network_style"
 local appearance = require "osiris.appearance"
 local topaz = require "osiris.topaz"
+local plus = require "osiris.plus"
 
 local respond = common.respond
 local database_query = common.database_query
@@ -226,10 +227,17 @@ local function handle_progress_tree()
             if not counts then
                 return respond(ngx.HTTP_SERVICE_UNAVAILABLE, { error = "Could not load your goals." })
             end
-            if (tonumber(counts[1].goal_count) or 0) >= MAX_GOALS then
+            local goal_count = tonumber(counts[1].goal_count) or 0
+            if goal_count >= MAX_GOALS then
                 return respond(ngx.HTTP_CONFLICT, {
                     error = "You can have up to " .. MAX_GOALS .. " goals. Remove one before adding another.",
                 })
+            end
+            -- Free accounts grow fewer goals than Plus (lua/osiris/plus.lua).
+            -- Goals made before the limit existed are kept, only new ones
+            -- are locked.
+            if goal_count >= plus.max_goals(user.id) then
+                return plus.locked("goals")
             end
             if not database_query([[
                     DELETE FROM public.user_progress_trees
@@ -466,7 +474,14 @@ local function handle_progress_tree()
         return coach.step_guide(user, row, body)
     end
     if body.action == "evolve" then
-        return coach.evolve(user, row, body, MAX_GOALS)
+        return coach.evolve(user, row, body, plus.max_goals(user.id))
+    end
+    -- "I want Plus" on the Plus screen, before Plus can be bought.
+    if body.action == "plus_wish" then
+        if not plus.add_wish(user.id) then
+            return respond(ngx.HTTP_SERVICE_UNAVAILABLE, { error = "Could not save that. Try again." })
+        end
+        return respond(ngx.HTTP_OK, { plus = plus.status(user.id) })
     end
     if body.action == "weekly_review" then
         return coach.weekly_review(user, row, body)

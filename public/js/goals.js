@@ -159,6 +159,10 @@ const renderProgressTree = (tree) => {
   const justFinished = tree.finished && progressTreeState?.exists && !progressTreeState.finished
     && progressTreeState.goal === tree.goal;
   progressTreeState = tree;
+  // Free or Plus: locks, coach messages left, the ad after the daily task
+  // (public/js/plus.js). Before renderStreak, which tells plus.js when
+  // today's task gets done.
+  if (typeof renderPlus === "function") renderPlus(tree);
   renderHomeGoalPill(tree);
   // No goal yet (or an interview going on) lives in the goal sheet, and so
   // does "Keep evolving" when a goal gets finished: open it for them.
@@ -289,6 +293,8 @@ const postProgressTree = async (body) => {
   const result = await readApiResponse(response, "Progress tree");
   if (!response.ok) {
     if (result.tree) renderProgressTree(result.tree);
+    // A feature of Osiris Plus (lua/osiris/plus.lua): show what Plus is.
+    if (result.plus_required && typeof openPlus === "function") openPlus(result.plus_required);
     throw new Error(result.error || "Could not update your progress tree.");
   }
   renderProgressTree(result.tree);

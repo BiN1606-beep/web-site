@@ -484,6 +484,9 @@ function M.handle_dev()
         end
         result.message = message
         result.reload = extra and extra.reload or nil
+        -- Lets an action ask the page to forget something it keeps in the
+        -- browser (for example that the Plus ad was shown today).
+        result.forget = extra and extra.forget or nil
     end
 
     result.snapshot = load_snapshot(user, today)
