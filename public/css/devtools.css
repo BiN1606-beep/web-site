@@ -463,3 +463,26 @@
     transition: none;
   }
 }
+
+/* ---- Waiting lines (the interview's fun "please wait" lines) ---- */
+.dev-waiting-line {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.7rem;
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.dev-waiting-line.is-new-line {
+  animation: patience-line 400ms ease-out both;
+}
+
+.dev-waiting-list {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding-left: 1.6rem;
+  color: var(--text);
+  font-size: 0.9rem;
+}

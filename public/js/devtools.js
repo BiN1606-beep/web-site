@@ -226,7 +226,47 @@ const renderGoalsTab = (snapshot) => {
     devButtons(devButton("Restart interview", {
       via: "progress", action: "debug_reset", done: "All goals removed",
     }, { danger: true }))));
+  cards.push(renderWaitingLinesCard());
   return cards;
+};
+
+// Every fun line the goal interview shows while it waits out a "too many
+// requests" pause (PATIENCE_LINES in js/goals.js). "Play" swaps them in
+// the card like the interview does.
+const renderWaitingLinesCard = () => {
+  const screen = devEl("p", { class: "dev-waiting-line", text: PATIENCE_LINES[0] });
+  let timer = null;
+  let index = 0;
+  const play = devEl("button", {
+    class: "dev-button",
+    type: "button",
+    text: "Play",
+    onclick: () => {
+      if (timer) {
+        window.clearInterval(timer);
+        timer = null;
+        play.textContent = "Play";
+        return;
+      }
+      play.textContent = "Stop";
+      timer = window.setInterval(() => {
+        if (!screen.isConnected) {
+          window.clearInterval(timer);
+          return;
+        }
+        index = (index + 1) % PATIENCE_LINES.length;
+        screen.textContent = PATIENCE_LINES[index];
+        screen.classList.remove("is-new-line");
+        void screen.offsetWidth;
+        screen.classList.add("is-new-line");
+      }, 1400);
+    },
+  });
+  const list = devEl("ol", { class: "dev-waiting-list" },
+    ...PATIENCE_LINES.map((line) => devEl("li", { text: line })));
+  return devCard(`Waiting lines (${PATIENCE_LINES.length})`,
+    devEl("p", { class: "dev-hint", text: "Shown under an interview question while the coach waits out a short limit." }),
+    screen, devButtons(play), list);
 };
 
 const renderStreakTab = (snapshot) => {

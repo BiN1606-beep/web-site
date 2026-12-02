@@ -618,3 +618,33 @@
     transform: none;
   }
 }
+
+/* Waiting out a "too many requests" pause (js/goals.js postWithPatience):
+   a fun line about what the coach is doing, swapped every few seconds. */
+.tree-assistant.is-patient #tree-chat-status {
+  order: 1;
+  color: var(--accent);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+/* The line goes right under the question, above the (faded) choices. */
+.tree-assistant.is-patient .tree-interview-choices,
+.tree-assistant.is-patient .tree-chat-form {
+  order: 2;
+}
+
+#tree-chat-status.is-new-line {
+  animation: patience-line 400ms ease-out both;
+}
+
+@keyframes patience-line {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #tree-chat-status.is-new-line {
+    animation: none;
+  }
+}
