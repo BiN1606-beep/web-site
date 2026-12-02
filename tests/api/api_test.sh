@@ -50,6 +50,8 @@ curl -sS -c $NJ -o /dev/null -H 'Content-Type: application/json' -X POST $B/api/
 code=$(curl -sS -b $NJ -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/progress-tree -d '{"action":"begin"}')
 [ "$code" = 200 ] || { cat /tmp/out; fail "begin $code"; }
 jq -e '(.tree.conversation | length) == 1 and (.tree.conversation[0].choices | length) == 6' /tmp/out >/dev/null || { cat /tmp/out; fail "first interview question missing for a new account"; }
+# Later checks count unfinished interviews across all accounts.
+psql -q -c "DELETE FROM user_progress_trees WHERE user_id = (SELECT id FROM auth_users WHERE email='first@test.se')"
 echo "first goal interview ok"
 
 code=$(curl -sS -c $J -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"t@test.se","password":"averylongpassword1"}')
