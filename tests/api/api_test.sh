@@ -43,6 +43,15 @@ code=$(curl -sS -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json
 [ "$code" = 200 ] || { cat /tmp/out; fail "old password should still sign in ($code)"; }
 echo "password rules ok"
 
+# A brand-new account starts the goal interview: the first question must be
+# saved and sent back (an empty "[]" history once failed to match here).
+NJ=/tmp/newjar
+curl -sS -c $NJ -o /dev/null -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"first@test.se","password":"firstgoal123"}'
+code=$(curl -sS -b $NJ -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/progress-tree -d '{"action":"begin"}')
+[ "$code" = 200 ] || { cat /tmp/out; fail "begin $code"; }
+jq -e '(.tree.conversation | length) == 1 and (.tree.conversation[0].choices | length) == 6' /tmp/out >/dev/null || { cat /tmp/out; fail "first interview question missing for a new account"; }
+echo "first goal interview ok"
+
 code=$(curl -sS -c $J -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"t@test.se","password":"averylongpassword1"}')
 [ "$code" = 201 ] || { cat /tmp/out; fail "signup $code"; }
 psql -q -v ON_ERROR_STOP=1 -c "INSERT INTO user_progress_trees (user_id, tree_data, completed_count, is_active) SELECT id, '{\"goal\":\"G\",\"area\":\"Health\",\"summary\":\"s\",\"steps\":[{\"title\":\"s1\",\"description\":\"d\",\"why\":\"w\"},{\"title\":\"s2\",\"description\":\"d\",\"why\":\"w\",\"how\":[\"a\",\"b\"]},{\"title\":\"s3\",\"description\":\"d\",\"why\":\"w\"}]}', 0, true FROM auth_users WHERE email='t@test.se'"

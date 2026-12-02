@@ -165,7 +165,10 @@ local function handle_progress_tree()
             and (#history == 0 or type(history[#history].choices) ~= "table") then
             local previous_history = row.conversation
             if type(previous_history) == "table" then
-                previous_history = cjson.encode(previous_history)
+                -- An empty Lua table would be written as "{}", which never
+                -- equals the column's empty-array default "[]".
+                previous_history = next(previous_history) == nil and "[]"
+                    or cjson.encode(previous_history)
             end
             previous_history = previous_history or "[]"
             history = {{

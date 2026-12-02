@@ -6,6 +6,7 @@ const form = document.querySelector("#auth-form");
 const email = document.querySelector("#email");
 const password = document.querySelector("#password");
 const heading = document.querySelector("#heading");
+const introText = document.querySelector("#intro-text");
 const submit = document.querySelector("#submit");
 const rememberMeLabel = document.querySelector("#remember-me-label");
 const rememberMe = document.querySelector("#remember-me");
@@ -48,6 +49,7 @@ password.addEventListener("input", () => {
 
 const updateMode = () => {
   heading.textContent = isSignup ? "Create your account" : "Sign in";
+  introText.textContent = isSignup ? "Free to start. Your first goal takes two minutes." : "Sign in to continue to Osiris.";
   submit.textContent = isSignup ? "Create account" : "Sign in";
   switchMode.textContent = isSignup ? "Already have an account? Sign in" : "Create an account";
   password.autocomplete = isSignup ? "new-password" : "current-password";
@@ -101,6 +103,13 @@ form.addEventListener("submit", async (event) => {
 });
 
 const params = new URLSearchParams(window.location.search);
+// "Start for free" on the welcome page links to /login?mode=signup, so new
+// people land on "Create your account" instead of a sign-in form that
+// would tell them their (new) password is wrong.
+if (params.get("mode") === "signup") {
+  isSignup = true;
+  updateMode();
+}
 if (params.get("error") === "google-config") {
   status.textContent = "Google sign-in is not configured yet. Set up HTTPS for this site and configure its Google OAuth credentials.";
 } else if (params.get("error") === "google") {
