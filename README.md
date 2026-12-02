@@ -71,9 +71,11 @@ the runner applies each file and its history record atomically.
 Profile details, first-login onboarding, display names, progress trees, and
 Community schema migrations are applied automatically during deployment.
 
-New profiles can be edited from the Profile panel or Settings. The onboarding
-choice is saved to the user's account, and skipped profiles can be completed
-later. Display names, profile pictures, gender, bio, and goals are stored with
+New profiles can be edited from the Profile panel or Settings. New accounts
+aren't asked for anything before their first goal: a short "what should
+friends call you?" step (picture and name only) is offered the next time
+they open Osiris after finishing a step. That choice is saved to the user's
+account, and skipped profiles can be completed later. Display names, profile pictures, gender, bio, and goals are stored with
 the profile in PostgreSQL. Profile pictures are resized to a small JPEG in the
 browser before saving.
 
@@ -226,6 +228,11 @@ website works exactly as before. How to build and run it:
 [app/README.md](app/README.md). Nothing is published to an app store.
 
 ## Daily reminders
+
+Right after someone finishes their first daily step, Osiris asks once "Want a
+nudge tomorrow?" with a few times to tap (`public/js/reminder-ask.js`); it
+turns on the same reminder as Settings. Free accounts see no Plus ad in
+their first week (counted from their first finished daily step).
 
 Users can turn on a daily reminder under Settings → Daily reminder. On days they haven't
 checked in, their phone or computer gets a notification at the hour they

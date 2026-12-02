@@ -46,6 +46,7 @@
     <link rel="stylesheet" href="/css/appearance.css">
     <link rel="stylesheet" href="/css/tabs.css">
     <link rel="stylesheet" href="/css/lesson.css">
+    <link rel="stylesheet" href="/css/reminder-ask.css">
     <link rel="stylesheet" href="/css/plus.css">
     <link rel="stylesheet" href="/css/charts.css">
     <link rel="stylesheet" href="/css/my-stats.css">
@@ -571,6 +572,7 @@
           </div>
           <label for="profile-display-name">Display name</label>
           <input id="profile-display-name" name="displayName" type="text" maxlength="50" autocomplete="nickname" placeholder="How should we call you?">
+          <div class="profile-extra">
           <label for="profile-gender">Gender</label>
           <select id="profile-gender" name="gender">
             <option value="">Choose an option</option>
@@ -589,6 +591,7 @@
             <button class="goal-suggestion" type="button" data-goal="Build a consistent daily routine">Daily routine</button>
             <button class="goal-suggestion" type="button" data-goal="Learn something new">Learn something new</button>
             <button class="goal-suggestion" type="button" data-goal="Improve my fitness">Improve my fitness</button>
+          </div>
           </div>
           <p id="profile-status" role="status" aria-live="polite"></p>
           <div class="profile-form-actions">
@@ -744,6 +747,17 @@
           </div>
         </div>
         <div class="lesson-card" id="lesson-card">
+          <!-- The streak moment after the daily step (js/lesson.js). -->
+          <div class="lesson-streak" id="lesson-streak" hidden>
+            <div class="lesson-streak-flame" aria-hidden="true">
+              <svg viewBox="0 0 24 28">
+                <path class="streak-flame-outer" d="M12 1.5c.6 4-1.6 6.3-3.7 8.6C6.2 12.4 4 14.8 4 18.6 4 23.2 7.6 26.5 12 26.5s8-3.3 8-7.9c0-3.4-1.6-5.6-3-7.4-.4 1.7-1.3 2.9-2.7 3.4.6-4.6-.4-8.7-2.3-11.2Z"></path>
+                <path class="streak-flame-inner" d="M12 13.5c-.2 2.3-1.4 3.3-2.4 4.5-.8.9-1.4 1.9-1.4 3.2 0 2.2 1.7 3.8 3.8 3.8s3.8-1.6 3.8-3.8c0-1.6-.8-2.8-1.6-3.7-.3 1-.9 1.6-1.6 1.8.2-2.2-.1-4.2-.6-5.8Z"></path>
+              </svg>
+              <b id="lesson-streak-count">0</b>
+            </div>
+            <ol class="lesson-streak-week" id="lesson-streak-week" aria-label="This week"></ol>
+          </div>
           <span class="lesson-label" id="lesson-label"></span>
           <h2 id="lesson-title"></h2>
           <p class="lesson-text" id="lesson-text"></p>
@@ -782,6 +796,7 @@
     <script src="/js/my-stats.js"></script>
     <script src="/js/review.js"></script>
     <script src="/js/reminders.js"></script>
+    <script src="/js/reminder-ask.js"></script>
     <script src="/js/profile.js"></script>
     <script src="/js/account-safety.js"></script>
     <script src="/js/panels.js"></script>

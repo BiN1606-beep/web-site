@@ -28,10 +28,14 @@ const updateBioCount = () => {
 
 const prepareProfileEditor = (onboarding) => {
   isOnboarding = onboarding;
-  profileEditorTitle.textContent = onboarding ? "Customize Your Profile" : "Edit Your Profile";
+  profileEditorTitle.textContent = onboarding ? "What should friends call you?" : "Edit your profile";
   profileEditorSubtitle.textContent = onboarding
-    ? "Let's get to know you! Set up your profile so we can personalize your experience."
+    ? "Pick a name and a picture. You can add more in Profile any time."
     : "Update your profile details whenever you like.";
+  // New accounts get the short version: only a picture and a name.
+  profileEditorForm.classList.toggle("is-onboarding", onboarding);
+  profileSaveButton.textContent = onboarding ? "Save" : "Save profile";
+  profileSkipButton.textContent = "Later";
   profileEditorClose.hidden = onboarding;
   profileSkipButton.hidden = !onboarding;
   profileDisplayNameInput.value = accountProfile.display_name || "";
@@ -44,6 +48,32 @@ const prepareProfileEditor = (onboarding) => {
   profileStatus.textContent = "";
   updateBioCount();
 };
+
+// New accounts are asked for a name, but not before they've done
+// anything: a form right after sign-up stands between them and their first
+// goal. Instead it's offered when they open Osiris again after finishing a
+// step, once the screen is calm. streak.js says "osiris:streak" when the
+// streak is drawn; only the first one after the page loads counts, so it
+// never pops up in the middle of finishing today's step.
+let firstStreakOnLoad = null;
+let profileNameOffered = false;
+
+const offerProfileName = () => {
+  if (profileNameOffered || !profileLoaded || accountProfile?.onboarding_seen) return;
+  if (!firstStreakOnLoad?.everCheckedIn) return;
+  profileNameOffered = true;
+  window.setTimeout(() => {
+    if (document.querySelector("dialog[open]")) return;
+    prepareProfileEditor(true);
+    openPanel(profileEditorDialog, null);
+  }, 1500);
+};
+
+document.addEventListener("osiris:streak", (event) => {
+  if (firstStreakOnLoad) return;
+  firstStreakOnLoad = event.detail || {};
+  offerProfileName();
+});
 
 const loadAccount = () => {
   if (profileLoadRequest) return profileLoadRequest;
@@ -58,12 +88,7 @@ const loadAccount = () => {
       profileLoaded = true;
       updateProfileDisplay(accountProfile);
       profileViewStatus.textContent = "";
-      if (!accountProfile.onboarding_seen) {
-        document.documentElement.classList.remove("show-startup");
-        startupScreen.remove();
-        prepareProfileEditor(true);
-        openPanel(profileEditorDialog, null);
-      }
+      offerProfileName();
     } catch (error) {
       profileLoaded = false;
       try {

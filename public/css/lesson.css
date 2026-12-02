@@ -284,3 +284,158 @@ html.is-dark .game-button {
     animation: none;
   }
 }
+
+/* ---- The streak moment ----
+   After the step that does today's daily task (js/lesson.js): a big
+   flame lights up, the number counts up and today's dot fills in. */
+.lesson-card.is-streak {
+  justify-items: center;
+  text-align: center;
+}
+
+.lesson-streak {
+  display: grid;
+  justify-items: center;
+  gap: 1.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.lesson-streak[hidden] {
+  display: none;
+}
+
+.lesson-streak-flame {
+  --flame-outer: color-mix(in srgb, var(--muted) 45%, transparent);
+  --flame-inner: color-mix(in srgb, var(--muted) 25%, var(--panel));
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+}
+
+.lesson-streak-flame::before {
+  content: "";
+  position: absolute;
+  inset: -1.5rem;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 150, 0, 0.45), rgba(255, 150, 0, 0) 65%);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 500ms ease, transform 500ms ease;
+}
+
+.lesson-streak-flame svg {
+  position: relative;
+  width: 7rem;
+  height: 8.2rem;
+  overflow: visible;
+  transition: transform 300ms ease;
+}
+
+.lesson-streak-flame b {
+  position: relative;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 3rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-streak.is-lit .lesson-streak-flame b {
+  color: #d96a00;
+}
+
+html.is-dark .lesson-streak.is-lit .lesson-streak-flame b {
+  color: #ffae3d;
+}
+
+.lesson-streak.is-lit .lesson-streak-flame {
+  --flame-outer: #ff9600;
+  --flame-inner: #ffd23f;
+}
+
+.lesson-streak.is-lit .lesson-streak-flame::before {
+  opacity: 1;
+  transform: scale(1);
+  animation: flame-glow 2.4s 500ms ease-in-out infinite;
+}
+
+.lesson-streak.is-lit .lesson-streak-flame svg {
+  animation: lesson-flame-light 650ms cubic-bezier(0.2, 1.6, 0.4, 1), flame-flicker 1.6s 650ms ease-in-out infinite;
+}
+
+.lesson-streak.is-lit .lesson-streak-flame b {
+  animation: lesson-count-pop 450ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.lesson-streak-flame .streak-flame-outer {
+  fill: var(--flame-outer);
+  transition: fill 300ms ease;
+}
+
+.lesson-streak-flame .streak-flame-inner {
+  fill: var(--flame-inner);
+  transition: fill 300ms ease;
+}
+
+.lesson-streak-week {
+  display: flex;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-streak-week li {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.lesson-streak-dot {
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 2px solid var(--panel-border);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.lesson-streak-week li.is-done .lesson-streak-dot {
+  border-color: #ff9600;
+  background: #ff9600;
+}
+
+.lesson-streak-week li.is-today {
+  color: #d96a00;
+}
+
+.lesson-streak.is-lit .lesson-streak-week li.is-today .lesson-streak-dot {
+  border-color: #ff9600;
+  background: #ff9600;
+  animation: lesson-count-pop 450ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes lesson-flame-light {
+  0% { transform: scale(0.7); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+@keyframes lesson-count-pop {
+  0% { transform: scale(0.4); }
+  70% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-streak.is-lit .lesson-streak-flame svg,
+  .lesson-streak.is-lit .lesson-streak-flame b,
+  .lesson-streak.is-lit .lesson-streak-flame::before,
+  .lesson-streak.is-lit .lesson-streak-week li.is-today .lesson-streak-dot {
+    animation: none;
+  }
+}

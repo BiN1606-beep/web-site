@@ -270,7 +270,18 @@ html.is-dark body .background-toggle .moon-icon {
   margin-top: 1.5rem;
 }
 
+/* Gender, bio and goals: shown when editing, left out of the short
+   "what should we call you?" step for new accounts (js/profile.js). */
+.profile-extra {
+  display: contents;
+}
+
+.profile-form.is-onboarding .profile-extra {
+  display: none;
+}
+
 .profile-form > label,
+.profile-extra > label,
 .profile-image-field > label:first-child {
   color: var(--text);
   font-weight: 700;
