@@ -312,8 +312,20 @@ const renderTopaz = (topaz, streak) => {
     topazBump(orbChip);
     orbChip.classList.add("is-new");
     window.setTimeout(() => orbChip.classList.remove("is-new"), 900);
-    window.setTimeout(() => openOrbDialog(fresh[0].id), topazReducedMotion() ? 0 : 650);
+    openOrbWhenClear(fresh[0].id);
   }
+};
+
+// A new orb opens up big, but not on top of the lesson's last card: it
+// waits until the lesson is closed, so "You did it" and the streak get
+// their moment first.
+const openOrbWhenClear = (orbId) => {
+  const lesson = document.querySelector("dialog.lesson[open]");
+  if (lesson) {
+    lesson.addEventListener("close", () => openOrbWhenClear(orbId), { once: true });
+    return;
+  }
+  window.setTimeout(() => openOrbDialog(orbId), topazReducedMotion() ? 0 : 650);
 };
 
 // A shared-goal check-in answers with the new wallet (community.js).

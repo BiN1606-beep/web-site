@@ -22,6 +22,9 @@ const lessonNext = document.querySelector("#lesson-next");
 const lessonSecondary = document.querySelector("#lesson-secondary");
 const lessonClose = document.querySelector("#lesson-close");
 const lessonStartButton = document.querySelector("#lesson-start");
+const lessonStreak = document.querySelector("#lesson-streak");
+const lessonStreakCount = document.querySelector("#lesson-streak-count");
+const lessonStreakWeek = document.querySelector("#lesson-streak-week");
 const stepTaskCount = document.querySelector("#step-task-count");
 
 const CHEERS = ["Nice!", "Great job!", "Keep going!", "That's it!", "You've got this!"];
@@ -30,6 +33,14 @@ let lessonCards = [];
 let lessonIndex = 0;
 // Which step the open lesson is about, to notice when it gets completed.
 let lessonStepNumber = null;
+// The streak as streak.js last drew it ("osiris:streak"), and whether
+// today's step was already done when the lesson opened: only the step that
+// lights today's flame gets the streak card.
+let lessonStreakNow = null;
+let lessonDayWasDone = false;
+document.addEventListener("osiris:streak", (event) => {
+  lessonStreakNow = event.detail || null;
+});
 
 const taskCheckboxes = () => [...treeStepTasks.querySelectorAll("input[type='checkbox']")];
 
@@ -93,6 +104,8 @@ const showLessonCard = (index) => {
   lessonCard.classList.remove("is-entering");
   void lessonCard.offsetWidth;
   lessonCard.classList.add("is-entering");
+  lessonStreak.hidden = card.kind !== "streak";
+  lessonCard.classList.toggle("is-streak", card.kind === "streak");
   lessonNext.focus();
 };
 
@@ -126,6 +139,7 @@ const openLesson = () => {
   const step = progressTreeState?.current_step;
   if (!step) return;
   lessonStepNumber = progressTreeState.completed_count;
+  lessonDayWasDone = Boolean(lessonStreakNow?.checkedInToday);
   lessonCards = buildLessonCards(step);
   lessonCheer.textContent = "";
   // Coming back: jump to the first task that isn't ticked yet.
@@ -143,24 +157,66 @@ const closeLesson = () => {
   if (lessonDialog.open) lessonDialog.close();
 };
 
-// The step is finished: one last card, then back to the network.
+// The week (Monday first) as dots: done days filled, today's dot lights
+// up a moment after the card appears, and the number counts up with it.
+const drawLessonStreak = (streak) => {
+  const days = new Set(streak.days || []);
+  const today = localDay();
+  const weekday = (new Date().getDay() + 6) % 7;
+  lessonStreakWeek.replaceChildren();
+  for (let index = 0; index < 7; index += 1) {
+    const day = shiftDay(today, index - weekday);
+    const item = document.createElement("li");
+    item.classList.toggle("is-done", days.has(day) && day !== today);
+    item.classList.toggle("is-today", day === today);
+    const dot = document.createElement("span");
+    dot.className = "lesson-streak-dot";
+    const name = new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "narrow" });
+    item.append(dot, document.createTextNode(name));
+    lessonStreakWeek.append(item);
+  }
+  lessonStreakCount.textContent = String(Math.max(0, streak.current - 1));
+  lessonStreak.classList.remove("is-lit");
+  window.setTimeout(() => {
+    lessonStreakCount.textContent = String(streak.current);
+    lessonStreak.classList.add("is-lit");
+    window.osirisNative?.haptic("bump");
+  }, 450);
+};
+
+// The step is finished: one last card, then back to the network. The step
+// that does today's daily task gets the streak moment, like Duolingo.
 const showLessonDone = () => {
   lessonCheer.textContent = "";
-  lessonCards = [{
-    kind: "done",
-    label: "Step complete",
-    title: "You did it!",
-    text: "A new branch has grown on your network.",
-    button: "Back to my network",
-  }];
-  showLessonCard(0);
+  const streak = lessonStreakNow;
+  if (streak?.checkedInToday && !lessonDayWasDone && streak.current > 0) {
+    const days = streak.current;
+    lessonCards = [{
+      kind: "streak",
+      label: "Daily step done",
+      title: days === 1 ? "Your streak has started!" : `${days}-day streak!`,
+      text: "Come back tomorrow to keep the flame lit.",
+      button: "Continue",
+    }];
+    showLessonCard(0);
+    drawLessonStreak(streak);
+  } else {
+    lessonCards = [{
+      kind: "done",
+      label: "Step complete",
+      title: "You did it!",
+      text: "A new branch has grown on your network.",
+      button: "Back to my network",
+    }];
+    showLessonCard(0);
+  }
   lessonBarFill.style.width = "100%";
   lessonConfetti();
 };
 
 lessonNext.addEventListener("click", async () => {
   const card = lessonCards[lessonIndex];
-  if (card.kind === "done") {
+  if (card.kind === "done" || card.kind === "streak") {
     closeLesson();
     return;
   }

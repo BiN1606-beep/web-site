@@ -172,7 +172,7 @@ const renderStreak = (tree) => {
   // Lets the phone app book its reminders around today's check-in
   // (js/reminders.js). Nothing listens to this in a browser.
   document.dispatchEvent(new CustomEvent("osiris:streak", {
-    detail: { checkedInToday: streak.checkedInToday, current: streak.current, everCheckedIn: checkins.length > 0 },
+    detail: { checkedInToday: streak.checkedInToday, current: streak.current, everCheckedIn: checkins.length > 0, days: [...streak.days] },
   }));
   return streak;
 };

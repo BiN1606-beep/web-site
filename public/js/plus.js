@@ -370,9 +370,11 @@ plusAdDialog.addEventListener("cancel", (event) => {
 // Waits until the step lesson and the orb are closed, so the ad never
 // covers the moment you finish something.
 const showPlusAdWhenClear = () => {
-  const busy = document.querySelector("dialog.lesson[open], dialog.orb-dialog[open], dialog.plus-dialog[open]");
+  const busy = document.querySelector("dialog.lesson[open], dialog.orb-dialog[open], dialog.plus-dialog[open], dialog.reminder-ask[open]");
   if (busy) {
-    busy.addEventListener("close", () => window.setTimeout(showPlusAdWhenClear, 600), { once: true });
+    // The orb opens a moment after the lesson closes (js/topaz.js), so
+    // wait a little longer than that before looking again.
+    busy.addEventListener("close", () => window.setTimeout(showPlusAdWhenClear, 1500), { once: true });
     return;
   }
   if (!plusAdDialog.open) showPlusAd();
@@ -382,6 +384,16 @@ const plusAdShownToday = () => {
   try { return localStorage.getItem(PLUS_AD_DAY_KEY) === localDay(); } catch { return false; }
 };
 
+// No ads in someone's first week: they should fall for Osiris before
+// anything asks them to pay. The week counts from their first finished
+// daily step (the oldest check-in).
+const PLUS_AD_FREE_DAYS = 7;
+const plusInFirstWeek = () => {
+  const days = (progressTreeState?.checkins || []).map((checkin) => checkin.day).filter(Boolean).sort();
+  if (!days.length) return true;
+  return daysBetween(days[0], localDay()) < PLUS_AD_FREE_DAYS;
+};
+
 // streak.js says "osiris:streak" each time the streak is drawn. When today
 // turns from not done to done, the daily task was just finished.
 let plusDoneToday = null;
@@ -389,6 +401,6 @@ document.addEventListener("osiris:streak", (event) => {
   const done = Boolean(event.detail?.checkedInToday);
   const justDone = plusDoneToday === false && done;
   plusDoneToday = done;
-  if (!justDone || !plusState || plusState.active || plusAdShownToday()) return;
+  if (!justDone || !plusState || plusState.active || plusAdShownToday() || plusInFirstWeek()) return;
   window.setTimeout(showPlusAdWhenClear, 900);
 });

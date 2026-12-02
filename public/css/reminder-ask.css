@@ -1,0 +1,102 @@
+/* "Want a nudge tomorrow?" after the first finished daily step
+   (js/reminder-ask.js). A small card with a ringing bell and time chips. */
+.reminder-ask {
+  width: min(92vw, 24rem);
+  max-width: none;
+  padding: 1.6rem 1.3rem 1.2rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 1.5rem;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 20px 45px var(--shadow);
+  text-align: center;
+}
+
+.reminder-ask[open] {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  animation: reminder-ask-in 320ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.reminder-ask::backdrop {
+  background: rgba(20, 18, 14, 0.45);
+}
+
+.reminder-ask h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.reminder-ask p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.reminder-ask-bell {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+}
+
+.reminder-ask-bell svg {
+  width: 2.4rem;
+  height: 2.4rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-origin: 50% 10%;
+  animation: reminder-ring 1.4s 300ms ease-in-out 2;
+}
+
+.reminder-ask-times {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+  width: 100%;
+  margin-top: 0.4rem;
+}
+
+.reminder-ask-times button {
+  min-height: 3rem;
+  font-size: 1.05rem;
+}
+
+.reminder-ask-status:empty {
+  display: none;
+}
+
+.reminder-ask-later {
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+@keyframes reminder-ring {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-12deg); }
+  45% { transform: rotate(8deg); }
+  60% { transform: rotate(-5deg); }
+  75% { transform: rotate(2deg); }
+}
+
+@keyframes reminder-ask-in {
+  from { opacity: 0; transform: scale(0.9) translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reminder-ask[open],
+  .reminder-ask-bell svg {
+    animation: none;
+  }
+}
