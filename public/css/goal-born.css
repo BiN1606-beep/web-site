@@ -1,0 +1,145 @@
+/* "Your goal is born" (js/goal-born.js): the camera flies into a new
+   goal, today's step grows out of it and a "Start here" bubble points
+   at it. The groups keep their own position (a transform attribute), so
+   only what is inside them animates. */
+.tree-growth .goal-born-hidden {
+  opacity: 0;
+}
+
+.tree-growth .goal-born-pop .net-core,
+.tree-growth .goal-born-pop .tree-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tree-sprout 650ms cubic-bezier(0.2, 1.7, 0.4, 1) var(--born-delay, 0ms) both;
+}
+
+.tree-growth .goal-born-pop text {
+  animation: goal-born-fade 450ms ease-out calc(var(--born-delay, 0ms) + 200ms) both;
+}
+
+/* Today's line is drawn from the goal out to the step. */
+.tree-growth .goal-born-draw {
+  stroke-dasharray: 1;
+  animation: goal-born-draw 420ms ease-out both;
+}
+
+.tree-growth .goal-born-fade {
+  animation: goal-born-fade 400ms ease-out var(--born-delay, 0ms) both;
+}
+
+.goal-born-spark {
+  animation-duration: 1.1s;
+}
+
+@keyframes goal-born-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes goal-born-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.goal-born-hint {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--base);
+  font: inherit;
+  cursor: pointer;
+  /* The "translate" property, not "transform": a pressed button can get
+     a transform of its own, which made the bubble jump away mid-tap. */
+  translate: -50% -100%;
+  animation: goal-born-hint-in 420ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.goal-born-hint-text {
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  animation: goal-born-bounce 1.6s ease-in-out 500ms infinite;
+}
+
+/* A small point under the bubble, aimed at the dot. */
+.goal-born-hint-arrow {
+  width: 0;
+  height: 0;
+  margin-top: -1px;
+  border-top: 9px solid var(--accent);
+  border-right: 8px solid transparent;
+  border-left: 8px solid transparent;
+  animation: goal-born-bounce 1.6s ease-in-out 500ms infinite;
+}
+
+/* Below the dot the point is on top, aimed up. */
+.goal-born-hint.is-below {
+  translate: -50% 0;
+}
+
+.goal-born-hint.is-below .goal-born-hint-arrow {
+  order: -1;
+  margin-top: 0;
+  margin-bottom: -1px;
+  border-top: 0;
+  border-bottom: 9px solid var(--accent);
+}
+
+.goal-born-hint:focus-visible .goal-born-hint-text {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.goal-born-hint.is-leaving {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+/* While a sheet or card covers the network the bubble steps aside. */
+.is-panel-open .goal-born-hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes goal-born-hint-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes goal-born-bounce {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal-born-hint,
+  .goal-born-hint-text,
+  .goal-born-hint-arrow {
+    animation: none;
+  }
+}

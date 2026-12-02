@@ -384,6 +384,8 @@ const sendTreeAnswer = async (choice, { custom = false } = {}) => {
       treeAssistant.hidden = true;
       treeChatStatus.textContent = "";
       treeStatus.textContent = "Your personalized skill tree is ready. Here is the step to focus on now.";
+      // Fly into the new goal and point at today's step (js/goal-born.js).
+      playGoalBorn();
     } else {
       treeChatStatus.textContent = "";
       treeInterviewChoices.querySelector("button")?.focus();
