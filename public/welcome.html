@@ -216,39 +216,88 @@
 
       .features {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 1rem;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.9rem;
         margin: 0;
         padding: 0;
         list-style: none;
       }
 
       .feature {
-        padding: 1.2rem 1.3rem;
+        display: grid;
+        justify-items: center;
+        align-content: start;
+        gap: 0.35rem;
+        padding: 1.3rem 0.8rem 1.2rem;
         border: 1px solid var(--border);
-        border-radius: 1rem;
+        border-radius: 1.1rem;
         background: var(--surface);
+        text-align: center;
       }
 
       .feature b {
-        display: block;
-        margin-bottom: 0.3rem;
         font-size: 1.05rem;
       }
 
-      .feature p {
-        margin: 0;
+      .feature span {
         color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.35;
       }
 
-      .feature .dot {
-        display: inline-block;
-        width: 0.7rem;
-        height: 0.7rem;
-        margin-right: 0.5rem;
-        border-radius: 50%;
-        vertical-align: 0.05rem;
+      .feature-icon {
+        width: 3.4rem;
+        height: 3.4rem;
+        margin-bottom: 0.4rem;
+        overflow: visible;
       }
+
+      .feature-icon.is-path circle { fill: var(--accent); animation: tile-pop 2.4s ease-in-out infinite; }
+      .feature-icon.is-path circle:nth-child(2) { animation-delay: 0.3s; }
+      .feature-icon.is-path circle:nth-child(3) { animation-delay: 0.6s; }
+      .feature-icon.is-path path { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+
+      .feature-icon.is-step rect { fill: var(--leaf); }
+      .feature-icon.is-step path {
+        fill: none;
+        stroke: var(--base);
+        stroke-width: 4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 26;
+        animation: tile-tick 2.4s ease-in-out infinite;
+      }
+
+      .feature-icon.is-flame .outer { fill: #ff9600; }
+      .feature-icon.is-flame .inner { fill: #ffd23f; }
+      .feature-icon.is-flame { transform-origin: 50% 90%; animation: tile-flicker 1.6s ease-in-out infinite; }
+
+      .feature-icon.is-orb circle { fill: var(--sun); animation: tile-wobble 2.4s ease-in-out infinite; transform-origin: 50% 50%; transform-box: fill-box; }
+      .feature-icon.is-orb path { fill: none; stroke: rgba(255, 255, 255, 0.65); stroke-width: 3; stroke-linecap: round; }
+
+      @keyframes tile-pop {
+        0%, 60%, 100% { transform: scale(1); }
+        30% { transform: scale(1.3); }
+      }
+
+      @keyframes tile-tick {
+        0% { stroke-dashoffset: 26; }
+        40%, 100% { stroke-dashoffset: 0; }
+      }
+
+      @keyframes tile-flicker {
+        0%, 100% { transform: scale(1) rotate(0); }
+        50% { transform: scale(1.06, 0.95) rotate(-2deg); }
+      }
+
+      @keyframes tile-wobble {
+        0%, 70%, 100% { transform: rotate(0); }
+        78% { transform: rotate(-10deg); }
+        86% { transform: rotate(10deg); }
+        94% { transform: rotate(-5deg); }
+      }
+
+      .feature-icon.is-path circle { transform-box: fill-box; transform-origin: 50% 50%; }
 
       .closing {
         padding: 3.5rem 0 4rem;
@@ -274,14 +323,16 @@
         }
 
         .features {
-          grid-template-columns: minmax(0, 1fr);
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
 
       @media (prefers-reduced-motion: reduce) {
         .node,
-        .link {
-          animation: none;
+        .link,
+        .feature-icon,
+        .feature-icon * {
+          animation: none !important;
         }
       }
     </style>
@@ -299,7 +350,7 @@
         <section class="hero">
           <div>
             <h1>Pick a goal. Show up every day. Watch yourself grow.</h1>
-            <p class="lead">Osiris turns what you want to achieve into a clear path of small steps, keeps you coming back with a daily streak, and grows your progress into a living network.</p>
+            <p class="lead">Small steps. A daily streak. A network that grows with you.</p>
             <a class="cta" href="/login?mode=signup">Start for free</a>
             <p class="free">Free to start. No credit card needed.</p>
           </div>
@@ -309,31 +360,49 @@
           </div>
         </section>
 
+        <!-- How it works, as four picture tiles with a few words each:
+             the pictures do the explaining. -->
         <section aria-labelledby="how-title">
           <h2 id="how-title">How it works</h2>
-          <ul class="features">
+          <ol class="features">
             <li class="feature">
-              <b><span class="dot" style="background: var(--accent)"></span>A path made for you</b>
-              <p>Answer 10 quick questions. An AI coach builds a step-by-step path to your goal, sized to your time and level, and can explain any step.</p>
+              <svg class="feature-icon is-path" viewBox="0 0 48 48" aria-hidden="true">
+                <circle cx="10" cy="38" r="5"></circle><circle cx="24" cy="24" r="5"></circle><circle cx="38" cy="10" r="5"></circle>
+                <path d="M14 34 20 28M28 20 34 14"></path>
+              </svg>
+              <b>Answer 10 taps</b>
+              <span>Your coach builds your path</span>
             </li>
             <li class="feature">
-              <b><span class="dot" style="background: var(--leaf)"></span>A reason to show up</b>
-              <p>Finish your step each day and your streak flame lights up. Skip days and your network starts to wilt.</p>
+              <svg class="feature-icon is-step" viewBox="0 0 48 48" aria-hidden="true">
+                <rect x="8" y="8" width="32" height="32" rx="9"></rect>
+                <path d="M16 24.5 22 30.5 33 18"></path>
+              </svg>
+              <b>One step a day</b>
+              <span>About 5 to 30 minutes</span>
             </li>
             <li class="feature">
-              <b><span class="dot" style="background: var(--learning)"></span>Progress you can see</b>
-              <p>Every finished step grows your network. Goals, steps and skills connect, so you see how everything you work on adds up.</p>
+              <svg class="feature-icon is-flame" viewBox="0 0 24 28" aria-hidden="true">
+                <path class="outer" d="M12 1.5c.6 4-1.6 6.3-3.7 8.6C6.2 12.4 4 14.8 4 18.6 4 23.2 7.6 26.5 12 26.5s8-3.3 8-7.9c0-3.4-1.6-5.6-3-7.4-.4 1.7-1.3 2.9-2.7 3.4.6-4.6-.4-8.7-2.3-11.2Z"></path>
+                <path class="inner" d="M12 13.5c-.2 2.3-1.4 3.3-2.4 4.5-.8.9-1.4 1.9-1.4 3.2 0 2.2 1.7 3.8 3.8 3.8s3.8-1.6 3.8-3.8c0-1.6-.8-2.8-1.6-3.7-.3 1-.9 1.6-1.6 1.8.2-2.2-.1-4.2-.6-5.8Z"></path>
+              </svg>
+              <b>Light your streak</b>
+              <span>Skip days and it wilts</span>
             </li>
             <li class="feature">
-              <b><span class="dot" style="background: var(--sun)"></span>Orbs and friends</b>
-              <p>Every daily task gives you an orb to open, with 20 to 100 topaz inside. Share progress with friends, only if you want to.</p>
+              <svg class="feature-icon is-orb" viewBox="0 0 48 48" aria-hidden="true">
+                <circle cx="24" cy="24" r="15"></circle>
+                <path d="M15.5 21a9 9 0 0 1 7-7.5"></path>
+              </svg>
+              <b>Open orbs</b>
+              <span>Earn topaz, grow with friends</span>
             </li>
-          </ul>
+          </ol>
         </section>
 
         <section class="closing">
           <h2>Your first step can be today.</h2>
-          <p>It takes about two minutes to set up your first goal.</p>
+          <p>Your first goal takes two minutes.</p>
           <a class="cta" href="/login?mode=signup">Start for free</a>
         </section>
       </main>

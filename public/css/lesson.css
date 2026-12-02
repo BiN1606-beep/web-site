@@ -439,3 +439,73 @@ html.is-dark .lesson-streak.is-lit .lesson-streak-flame b {
     animation: none;
   }
 }
+
+/* ---- Done for today ----
+   The step card once today's daily step is done (js/lesson.js): a lit
+   flame says the day is won; the next step is an optional extra. */
+.tree-step-card > .step-done-today {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: -0.2rem 0 0.4rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, #ff9600 13%, var(--panel));
+  animation: lesson-count-pop 450ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.tree-step-card > .step-done-today[hidden] {
+  display: none;
+}
+
+.step-done-today svg {
+  flex: none;
+  width: 2rem;
+  height: 2.4rem;
+  animation: flame-flicker 1.6s ease-in-out infinite;
+}
+
+.step-done-today .streak-flame-outer {
+  fill: #ff9600;
+}
+
+.step-done-today .streak-flame-inner {
+  fill: #ffd23f;
+}
+
+.step-done-today div {
+  display: grid;
+}
+
+.step-done-today b {
+  color: #d96a00;
+  font-size: 1.1rem;
+}
+
+html.is-dark .step-done-today b {
+  color: #ffae3d;
+}
+
+.step-done-today span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* The next step is optional now: a quieter card and button. */
+.tree-step-card.is-done-today h3 {
+  color: var(--muted);
+}
+
+.tree-step-card.is-done-today #lesson-start {
+  border: 1px solid var(--panel-border);
+  background: var(--surface);
+  box-shadow: none;
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-done-today,
+  .step-done-today svg {
+    animation: none;
+  }
+}

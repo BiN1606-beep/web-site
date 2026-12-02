@@ -10,15 +10,26 @@ const showPicture = (image, placeholder, picture) => {
   else image.removeAttribute("src");
 };
 
+// Without words of their own under "Your goals", the profile lists the
+// goals they're really working on, instead of saying they have none.
+const realGoalsText = () => {
+  const goals = (progressTreeState?.goals || []).filter((goal) => goal.goal);
+  if (!goals.length) return "No goals yet. Set one from Home.";
+  return goals
+    .map((goal) => (goal.finished ? `${goal.goal} (finished)` : `${goal.goal} (step ${goal.completed_count + 1} of ${goal.total_steps})`))
+    .join("\n");
+};
+
 const updateProfileDisplay = (profile) => {
   accountEmail.textContent = profile.email;
   settingsEditProfileButton.disabled = !profileLoaded;
   profileViewEditButton.disabled = !profileLoaded;
   profileViewDisplayName.textContent = profile.display_name || profile.email;
   profileViewEmail.textContent = profile.email;
-  profileViewGender.textContent = profile.gender || "Gender not set";
+  profileViewGender.textContent = profile.gender || "";
+  profileViewGender.hidden = !profile.gender;
   profileViewBio.textContent = profile.bio || "No bio yet.";
-  profileViewGoals.textContent = profile.goals || "No goals set yet.";
+  profileViewGoals.textContent = profile.goals || realGoalsText();
   showPicture(profileViewPicture, profileViewPlaceholder, profile.profile_picture);
 };
 

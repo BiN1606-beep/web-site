@@ -866,9 +866,11 @@ const renderNetwork = (goals = network.goals, sproutId = null, { alpha = null } 
     .attr("stroke-width", 1.5)
     .attr("display", (node) => (node.kind === "goal" && node.active && network.goals.length > 1 ? null : "none"));
   // Long names are shortened on the dot; the full name is in the
-  // tooltip and in the side panel.
+  // tooltip and in the side panel. Phones get shorter labels so a goal
+  // near the edge doesn't run off the screen.
+  const maxLabel = window.matchMedia("(max-width: 560px)").matches ? 18 : 32;
   nodeGroups.select("text")
-    .text((node) => (node.label.length > 32 ? `${node.label.slice(0, 30).trimEnd()}…` : node.label))
+    .text((node) => (node.label.length > maxLabel ? `${node.label.slice(0, maxLabel - 2).trimEnd()}…` : node.label))
     .attr("x", (node) => (node.kind === "area" ? 0 : node.r + 6))
     .attr("y", (node) => (node.kind === "area" ? node.r + 18 : 4))
     .attr("text-anchor", (node) => (node.kind === "area" ? "middle" : "start"));

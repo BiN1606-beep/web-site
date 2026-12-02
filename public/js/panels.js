@@ -97,6 +97,8 @@ for (const [dialog, trigger] of dialogs) {
   trigger?.addEventListener("click", () => {
     openPanel(dialog, trigger);
     if (dialog.id === "profile-view-panel" && !profileLoaded) loadAccount();
+    // The goal list there comes from your goals, which may have changed.
+    if (dialog.id === "profile-view-panel" && profileLoaded) updateProfileDisplay(accountProfile);
     if (dialog === communityDialog) loadCommunity();
   });
 }

@@ -419,3 +419,202 @@
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
+
+/* ---- The goal interview as a quiz (js/goals.js) ----
+   One question at a time: a progress bar on top, the question big on its
+   own card, the earlier messages hidden. */
+.tree-assistant.is-interview #tree-assistant-title {
+  display: none;
+}
+
+.tree-assistant.is-interview .tree-interview-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.tree-interview-bar {
+  flex: 1;
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.tree-interview-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--leaf, var(--accent));
+  transition: width 450ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.tree-interview-count {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tree-assistant.is-interview .tree-chat {
+  max-height: none;
+  overflow: visible;
+  padding: 0.6rem 0 0.4rem;
+}
+
+.tree-assistant.is-interview .tree-chat-message:not(.is-question) {
+  display: none;
+}
+
+.tree-assistant.is-interview .tree-chat-message.is-question {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 5vw, 1.6rem);
+  line-height: 1.3;
+  animation: interview-in 320ms ease-out both;
+}
+
+.tree-assistant.is-interview .tree-interview-choice {
+  min-height: 3.2rem;
+  border-width: 2px;
+  border-radius: 0.9rem;
+  box-shadow: 0 3px 0 var(--panel-border);
+  font-weight: 600;
+  animation: interview-in 320ms ease-out both;
+}
+
+.tree-assistant.is-interview .tree-interview-choice:nth-child(2) { animation-delay: 40ms; }
+.tree-assistant.is-interview .tree-interview-choice:nth-child(3) { animation-delay: 80ms; }
+.tree-assistant.is-interview .tree-interview-choice:nth-child(4) { animation-delay: 120ms; }
+.tree-assistant.is-interview .tree-interview-choice:nth-child(5) { animation-delay: 160ms; }
+.tree-assistant.is-interview .tree-interview-choice:nth-child(6) { animation-delay: 200ms; }
+
+.tree-assistant.is-interview .tree-interview-choice:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+/* Waiting for the next question: the choices fade and three dots pulse. */
+.tree-assistant.is-thinking .tree-interview-choices {
+  opacity: 0.45;
+  transition: opacity 200ms ease;
+}
+
+.tree-assistant.is-interview.is-thinking .tree-chat::after {
+  content: "";
+  justify-self: start;
+  width: 2.6rem;
+  height: 0.7rem;
+  background:
+    radial-gradient(circle, var(--accent) 45%, transparent 50%) 0 50% / 0.7rem 0.7rem no-repeat,
+    radial-gradient(circle, var(--accent) 45%, transparent 50%) 50% 50% / 0.7rem 0.7rem no-repeat,
+    radial-gradient(circle, var(--accent) 45%, transparent 50%) 100% 50% / 0.7rem 0.7rem no-repeat;
+  animation: interview-dots 900ms ease-in-out infinite;
+}
+
+@keyframes interview-in {
+  from { opacity: 0; transform: translateX(22px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes interview-dots {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+/* After the 10th answer: a seed grows into a sprout while the AI builds
+   the whole path. */
+.tree-growing {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 1rem 0;
+  text-align: center;
+}
+
+.tree-growing svg {
+  width: 8rem;
+  height: 8rem;
+  overflow: visible;
+}
+
+.tree-growing b {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+}
+
+.tree-growing span {
+  color: var(--muted);
+}
+
+.tree-growing-soil {
+  fill: color-mix(in srgb, var(--muted) 25%, transparent);
+}
+
+.tree-growing-stem {
+  fill: none;
+  stroke: var(--leaf, var(--accent));
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: grow-stem 1.4s ease-out forwards;
+}
+
+.tree-growing-leaf,
+.tree-growing-bud {
+  fill: var(--leaf, var(--accent));
+  transform-box: fill-box;
+  transform: scale(0);
+  animation: grow-pop 500ms cubic-bezier(0.2, 1.6, 0.4, 1) forwards;
+}
+
+.tree-growing-leaf.is-left {
+  transform-origin: 100% 100%;
+  animation-delay: 900ms;
+}
+
+.tree-growing-leaf.is-right {
+  transform-origin: 0% 100%;
+  animation-delay: 1.3s;
+}
+
+.tree-growing-bud {
+  transform-origin: 50% 50%;
+  animation: grow-pop 500ms 1.7s cubic-bezier(0.2, 1.6, 0.4, 1) forwards, grow-breathe 1.6s 2.2s ease-in-out infinite;
+}
+
+@keyframes grow-stem {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes grow-pop {
+  to { transform: scale(1); }
+}
+
+@keyframes grow-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-assistant.is-interview .tree-chat-message.is-question,
+  .tree-assistant.is-interview .tree-interview-choice,
+  .tree-assistant.is-interview.is-thinking .tree-chat::after {
+    animation: none;
+  }
+
+  .tree-growing-stem {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .tree-growing-leaf,
+  .tree-growing-bud {
+    animation: none;
+    transform: none;
+  }
+}
