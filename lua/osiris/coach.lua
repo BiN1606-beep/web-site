@@ -435,6 +435,19 @@ Keep a concise durable memory of the user's motivation, experience, preferences,
             if type(message) == "table" then
                 message = message.message
             end
+            -- Too many requests: either the site's free daily AI quota is
+            -- used up (lua/groq.lua), or the AI only needs a short pause
+            -- (answering quickly hits its per-minute limit). The short
+            -- pause gets retry = true, and the page quietly tries again
+            -- while it shows a fun "cooking up your goal" message.
+            if ai_response.status == 429 then
+                local daily = type(message) == "string" and string.find(message, "daily", 1, true) ~= nil
+                return respond(429, {
+                    error = daily and "The AI coach has reached today's free limit. Try again tomorrow."
+                        or "The coach needs a minute. Pick your answer again in a moment.",
+                    retry = not daily,
+                })
+            end
             return respond(ai_response.status, {
                 error = type(message) == "string" and message or "The AI coach could not respond right now.",
             })

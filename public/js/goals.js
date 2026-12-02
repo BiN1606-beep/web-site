@@ -309,12 +309,23 @@ const postProgressTree = async (body) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  // "Too many requests" that only needs a short wait: nginx's per-minute
+  // limit (a plain page, not JSON) or the AI's (the server says retry).
+  // The error says so, and the interview tries again by itself.
+  const isJson = (response.headers.get("Content-Type") || "").toLowerCase().includes("application/json");
+  if (response.status === 429 && !isJson) {
+    const error = new Error("The coach needs a minute. Pick your answer again in a moment.");
+    error.retry = true;
+    throw error;
+  }
   const result = await readApiResponse(response, "Progress tree");
   if (!response.ok) {
     if (result.tree) renderProgressTree(result.tree);
     // A feature of Osiris Plus (lua/osiris/plus.lua): show what Plus is.
     if (result.plus_required && typeof openPlus === "function") openPlus(result.plus_required);
-    throw new Error(result.error || "Could not update your progress tree.");
+    const error = new Error(result.error || "Could not update your progress tree.");
+    error.retry = response.status === 429 && result.retry === true;
+    throw error;
   }
   renderProgressTree(result.tree);
   return result;
@@ -367,7 +378,7 @@ const sendTreeAnswer = async (choice, { custom = false } = {}) => {
   try {
     const body = { action: "interview_answer", choice };
     if (custom) body.custom = true;
-    const result = await postProgressTree(body);
+    const result = await postWithPatience(body);
     if (result.created) {
       treeAssistantOpen = false;
       treeAssistant.hidden = true;
@@ -384,6 +395,80 @@ const sendTreeAnswer = async (choice, { custom = false } = {}) => {
     if (answerNumber >= 10) renderTreeConversation(progressTreeState?.conversation || []);
     treeChatStatus.textContent = error.message;
     for (const button of treeInterviewChoices.querySelectorAll("button, input")) button.disabled = false;
+  }
+};
+
+// Answering very quickly can hit a "too many requests" limit. Instead of
+// an error, the interview waits and tries again by itself, and shows a
+// silly line about what the coach is up to meanwhile. It gives up after
+// about a minute and a half, and then shows a normal error.
+const PATIENCE_LINES = [
+  "Cooking up your goal...",
+  "Gathering the best ideas...",
+  "Sharpening the coach's pencil...",
+  "Watering your seed...",
+  "Asking the wise old owl...",
+  "Polishing your first step...",
+  "Stretching before the big plan...",
+  "Mixing motivation and coffee...",
+  "Counting all the tiny steps...",
+  "Untangling the to-do spaghetti...",
+  "Warming up the brain cells...",
+  "Planting a few good habits...",
+  "Drawing your treasure map...",
+  "Tuning the motivation engine...",
+  "Brewing a fresh pot of ideas...",
+  "Teaching your sprout to grow...",
+  "Packing your backpack for the journey...",
+  "Stacking the stepping stones...",
+  "Lacing up the coach's sneakers...",
+  "Loading extra willpower...",
+  "Fluffing up the clouds of focus...",
+  "Finding the shortcut, not the cheat...",
+  "Feeding the streak dragon...",
+  "Charging the inspiration batteries...",
+  "Folding your plan into a paper plane...",
+  "Calibrating the hype meter...",
+  "Rolling out the red carpet for day one...",
+  "Measuring twice, planning once...",
+  "Whispering to your future self...",
+  "Sprinkling a little magic on top...",
+];
+
+const patienceTimers = [];
+const stopPatienceLines = () => {
+  while (patienceTimers.length) window.clearInterval(patienceTimers.pop());
+  treeAssistant.classList.remove("is-patient");
+};
+const startPatienceLines = () => {
+  if (patienceTimers.length) return;
+  treeAssistant.classList.add("is-patient");
+  let index = Math.floor(Math.random() * PATIENCE_LINES.length);
+  const show = () => {
+    treeChatStatus.textContent = PATIENCE_LINES[index % PATIENCE_LINES.length];
+    treeChatStatus.classList.remove("is-new-line");
+    void treeChatStatus.offsetWidth;
+    treeChatStatus.classList.add("is-new-line");
+    index += 1;
+  };
+  show();
+  patienceTimers.push(window.setInterval(show, 2600));
+};
+
+const postWithPatience = async (body) => {
+  const waits = [4000, 6000, 8000, 10000, 12000, 15000, 15000, 15000];
+  try {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await postProgressTree(body);
+      } catch (error) {
+        if (!error.retry || attempt >= waits.length) throw error;
+        startPatienceLines();
+        await new Promise((resolve) => window.setTimeout(resolve, waits[attempt]));
+      }
+    }
+  } finally {
+    stopPatienceLines();
   }
 };
 
