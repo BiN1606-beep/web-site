@@ -40,7 +40,22 @@ let lessonStreakNow = null;
 let lessonDayWasDone = false;
 document.addEventListener("osiris:streak", (event) => {
   lessonStreakNow = event.detail || null;
+  drawStepCardDay();
 });
+
+// "Done for today": once today's daily step is done, the step card says
+// so, and the next step turns into an optional extra instead of a big
+// "Start" that makes it look like there's more to do today.
+const stepDoneToday = document.querySelector("#step-done-today");
+const stepChipToday = document.querySelector("#tree-step-chip-today");
+const drawStepCardDay = () => {
+  const done = Boolean(lessonStreakNow?.checkedInToday);
+  stepDoneToday.hidden = !done;
+  treeCurrentStep.classList.toggle("is-done-today", done);
+  stepChipToday.textContent = done ? "Up next" : "Today's step";
+  const started = taskCheckboxes().some((box) => box.checked);
+  lessonStartButton.textContent = started ? "Continue" : done ? "Do the next one" : "Start";
+};
 
 const taskCheckboxes = () => [...treeStepTasks.querySelectorAll("input[type='checkbox']")];
 
@@ -272,7 +287,7 @@ const refreshLesson = (tree) => {
   const done = taskCheckboxes().filter((box) => box.checked).length;
   stepTaskCount.hidden = tasks.length === 0;
   stepTaskCount.textContent = `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"} · about ${tree.current_step?.time || "a little while"}`;
-  lessonStartButton.textContent = done > 0 ? "Continue" : "Start";
+  drawStepCardDay();
 
   if (!lessonDialog.open) return;
   if (tree.completed_count !== lessonStepNumber) {

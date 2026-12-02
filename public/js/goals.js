@@ -11,15 +11,34 @@ const renderTreeConversation = (conversation = []) => {
   const choices = !progressTreeState?.exists && Array.isArray(currentQuestion?.choices)
     ? currentQuestion.choices
     : [];
+  // The interview is shown like a quiz: one question at a time on its own
+  // card, with a progress bar on top (the CSS hides the earlier messages).
+  // After the goal exists, the same box is a normal chat with the coach.
+  const interviewing = !progressTreeState?.exists && choices.length > 0;
+  treeAssistant.classList.toggle("is-interview", interviewing);
+  treeAssistant.classList.remove("is-thinking");
+  treeChat.removeAttribute("aria-busy");
   treeInterviewProgress.hidden = progressTreeState?.exists || choices.length === 0;
-  treeInterviewProgress.textContent = `Question ${Math.min(answerCount + 1, 10)} of 10`;
+  const questionNumber = Math.min(answerCount + 1, 10);
+  const bar = document.createElement("span");
+  bar.className = "tree-interview-bar";
+  const fill = document.createElement("span");
+  fill.className = "tree-interview-bar-fill";
+  fill.style.width = `${(answerCount / 10) * 100}%`;
+  bar.append(fill);
+  const count = document.createElement("span");
+  count.className = "tree-interview-count";
+  count.textContent = `${questionNumber} / 10`;
+  treeInterviewProgress.replaceChildren(bar, count);
+  treeInterviewProgress.setAttribute("aria-label", `Question ${questionNumber} of 10`);
   treeInterviewChoices.hidden = choices.length === 0;
-  for (const message of conversation) {
+  conversation.forEach((message, index) => {
     const bubble = document.createElement("div");
     bubble.className = `tree-chat-message${message.role === "user" ? " is-user" : ""}`;
+    if (interviewing && index === conversation.length - 1) bubble.classList.add("is-question");
     bubble.textContent = message.content;
     treeChat.append(bubble);
-  }
+  });
   for (const choice of choices) {
     const button = document.createElement("button");
     button.type = "button";
@@ -334,7 +353,17 @@ const sendTreeAnswer = async (choice, { custom = false } = {}) => {
     .filter((message) => message.role === "user").length + 1;
   const choiceButtons = [...treeInterviewChoices.querySelectorAll("button, input")];
   for (const button of choiceButtons) button.disabled = true;
-  treeChatStatus.textContent = `Saving answer ${Math.min(answerNumber, 10)} of 10...`;
+  // The pulsing dots (and the growing sprout after the last answer) say
+  // the coach is working; screen readers get the words.
+  treeChatStatus.textContent = "";
+  treeChat.setAttribute("aria-busy", "true");
+  treeAssistant.classList.add("is-thinking");
+  // The last answer makes the AI build the whole path, which takes a
+  // little while: show a seed growing into a sprout meanwhile.
+  if (answerNumber >= 10) {
+    treeInterviewChoices.hidden = true;
+    treeChat.replaceChildren(growingPathPicture());
+  }
   try {
     const body = { action: "interview_answer", choice };
     if (custom) body.custom = true;
@@ -349,9 +378,29 @@ const sendTreeAnswer = async (choice, { custom = false } = {}) => {
       treeInterviewChoices.querySelector("button")?.focus();
     }
   } catch (error) {
+    treeAssistant.classList.remove("is-thinking");
+    treeChat.removeAttribute("aria-busy");
+    // Put the question back if the growing picture replaced it.
+    if (answerNumber >= 10) renderTreeConversation(progressTreeState?.conversation || []);
     treeChatStatus.textContent = error.message;
-    for (const button of choiceButtons) button.disabled = false;
+    for (const button of treeInterviewChoices.querySelectorAll("button, input")) button.disabled = false;
   }
+};
+
+const growingPathPicture = () => {
+  const box = document.createElement("div");
+  box.className = "tree-growing";
+  box.innerHTML = `
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <ellipse class="tree-growing-soil" cx="60" cy="100" rx="34" ry="7"></ellipse>
+      <path class="tree-growing-stem" d="M60 98 C60 80 58 66 60 46"></path>
+      <path class="tree-growing-leaf is-left" d="M59 70 C46 68 38 58 38 48 C50 50 58 58 59 70Z"></path>
+      <path class="tree-growing-leaf is-right" d="M61 58 C74 56 82 46 82 36 C70 38 62 46 61 58Z"></path>
+      <circle class="tree-growing-bud" cx="60" cy="44" r="5"></circle>
+    </svg>
+    <b>Growing your path</b>
+    <span>Your coach is planning every step. This takes a few seconds.</span>`;
+  return box;
 };
 
 const sendTreeMessage = async (message, action = treeChatAction) => {
