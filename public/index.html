@@ -439,13 +439,52 @@
       <dialog class="content-panel" id="settings-panel" aria-labelledby="settings-title">
         <button class="close-button" type="button" aria-label="Close settings">&times;</button>
         <h1 id="settings-title">Settings</h1>
-        <p>Adjust site preferences.</p>
         <section class="settings-section" aria-labelledby="account-title">
           <h2 id="account-title">Account</h2>
           <p id="account-email" aria-live="polite">Loading account...</p>
           <p id="account-status" role="status"></p>
           <button class="save-button" id="settings-edit-profile" type="button" disabled>Edit Profile</button>
           <button class="save-button" id="sign-out" type="button">Sign out</button>
+        </section>
+        <!-- Daily reminder on this device (public/js/reminders.js). The row
+             is hidden when the browser or the server can't do push
+             notifications; the hint then says why. -->
+        <section class="settings-section reminder-section" aria-labelledby="reminder-title">
+          <h2 id="reminder-title">Daily reminder</h2>
+          <p class="section-help">A nudge in the evening on days you haven't checked in yet, so your streak doesn't slip.</p>
+          <div class="reminder-row" id="reminder-row" hidden>
+            <label for="reminder-hour">Remind me at</label>
+            <select id="reminder-hour"></select>
+            <button class="profile-secondary-button" id="reminder-toggle" type="button">Turn on</button>
+          </div>
+          <p class="reminder-hint" id="reminder-hint" hidden></p>
+        </section>
+        <section class="settings-section" aria-labelledby="appearance-title">
+          <h2 id="appearance-title">Appearance</h2>
+          <div class="theme-setting">
+            <button class="background-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch theme">
+              <svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+              </svg>
+              <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+              <span id="background-toggle-label">Switch to dark theme</span>
+            </button>
+          </div>
+          <!-- Color theme and fonts (public/js/appearance.js fills these
+               with tiles; colors in css/themes.css). Saved to your account. -->
+          <h3 class="look-label">Theme</h3>
+          <div class="theme-grid" id="theme-grid" role="group" aria-label="Color theme"></div>
+          <h3 class="look-label">Headings</h3>
+          <div class="font-row" id="heading-font-row" role="group" aria-label="Font for headings"></div>
+          <h3 class="look-label">Text</h3>
+          <div class="font-row" id="text-font-row" role="group" aria-label="Font for text"></div>
+          <div class="appearance-footer">
+            <button class="profile-secondary-button" id="appearance-reset" type="button">Default look</button>
+            <span class="appearance-status" id="appearance-status" role="status" aria-live="polite"></span>
+          </div>
         </section>
         <!-- Free or Plus, and a button to the Plus screen (js/plus.js). -->
         <section class="settings-section plus-settings" aria-labelledby="plus-settings-title">
@@ -485,50 +524,11 @@
             </div>
           </form>
         </section>
-        <section class="settings-section" aria-labelledby="appearance-title">
-          <h2 id="appearance-title">Appearance</h2>
-          <div class="theme-setting">
-            <button class="background-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch theme">
-              <svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="4"></circle>
-                <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
-              </svg>
-              <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-              </svg>
-              <span id="background-toggle-label">Switch to dark theme</span>
-            </button>
-          </div>
-          <!-- Color theme and fonts (public/js/appearance.js fills these
-               with tiles; colors in css/themes.css). Saved to your account. -->
-          <h3 class="look-label">Theme</h3>
-          <div class="theme-grid" id="theme-grid" role="group" aria-label="Color theme"></div>
-          <h3 class="look-label">Headings</h3>
-          <div class="font-row" id="heading-font-row" role="group" aria-label="Font for headings"></div>
-          <h3 class="look-label">Text</h3>
-          <div class="font-row" id="text-font-row" role="group" aria-label="Font for text"></div>
-          <div class="appearance-footer">
-            <button class="profile-secondary-button" id="appearance-reset" type="button">Default look</button>
-            <span class="appearance-status" id="appearance-status" role="status" aria-live="polite"></span>
-          </div>
-        </section>
-        <!-- Daily reminder on this device (public/js/reminders.js). The row
-             is hidden when the browser or the server can't do push
-             notifications; the hint then says why. -->
-        <section class="settings-section reminder-section" aria-labelledby="reminder-title">
-          <h2 id="reminder-title">Daily reminder</h2>
-          <p class="section-help">A nudge in the evening on days you haven't checked in yet, so your streak doesn't slip.</p>
-          <div class="reminder-row" id="reminder-row" hidden>
-            <label for="reminder-hour">Remind me at</label>
-            <select id="reminder-hour"></select>
-            <button class="profile-secondary-button" id="reminder-toggle" type="button">Turn on</button>
-          </div>
-          <p class="reminder-hint" id="reminder-hint" hidden></p>
-        </section>
         <!-- The shared-text and Groq demos test the server integrations.
              They live here instead of the main navigation so regular
-             visitors are not confused by them. -->
-        <section class="settings-section" aria-labelledby="developer-title">
+             visitors are not confused by them, and only the owner sees
+             them (js/devtools.js shows the section). -->
+        <section class="settings-section" id="developer-section" aria-labelledby="developer-title" hidden>
           <h2 id="developer-title">Developer demos</h2>
           <button class="profile-secondary-button" id="open-shared-text-demo" type="button" aria-controls="content-panel" aria-expanded="false">Shared text demo</button>
           <button class="profile-secondary-button" id="open-groq-demo" type="button" aria-controls="groq-panel" aria-expanded="false">Groq AI demo</button>

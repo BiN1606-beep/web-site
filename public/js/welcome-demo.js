@@ -17,10 +17,10 @@
     ["g2", 265, 245, 16, "learning", null],
     ["b1", 300, 205, 6, "learning", "g2"],
     ["b2", 320, 250, 6, "learning", "b1"],
+    ["g3", 270, 110, 14, "mind", null],
     ["b3", 305, 292, 6, "learning", "b2"],
     ["s2", 215, 300, 5, "accent", "b3"],
     ["a5", 160, 270, 6, "leaf", "a4"],
-    ["g3", 270, 110, 14, "mind", null],
     ["c1", 235, 75, 6, "mind", "g3"],
     ["c2", 310, 80, 6, "mind", "g3"],
     ["s3", 200, 205, 5, "accent", "a5"],
@@ -70,25 +70,69 @@
       }
   };
 
+  // Names on the three goals, so it reads as "someone's goals" at a glance.
+  // [text, x, y, anchor]: placed by hand in the gaps between the dots.
+  const labels = [["Run 5 km", 143, 206, "middle"], ["Learn Spanish", 241, 250, "end"], ["Calm mind", 292, 115, "start"]];
+  const addLabels = () => {
+    for (const [text, x, y, anchor] of labels) {
+      const label = document.createElementNS(ns, "text");
+      label.setAttribute("class", "demo-label");
+      label.setAttribute("x", x);
+      label.setAttribute("y", y);
+      label.setAttribute("text-anchor", anchor);
+      label.textContent = text;
+      labelLayer.append(label);
+    }
+  };
+  const labelLayer = document.createElementNS(ns, "g");
+  // The pulsing "today" ring sits on the newest dot.
+  const today = document.createElementNS(ns, "circle");
+  today.setAttribute("class", "demo-today");
+  today.setAttribute("r", "11");
+  svg.append(labelLayer, today);
+  const markToday = ([, x, y]) => {
+    today.setAttribute("cx", x);
+    today.setAttribute("cy", y);
+  };
+
+  // The network shows up already half grown (no empty box on first
+  // look), then keeps growing a dot at a time.
+  const START = 10;
+  const grownAtStart = () => {
+    for (const node of nodes.slice(0, START)) addNode(node);
+    for (const dot of dots.children) dot.classList.add("is-still");
+    for (const line of links.children) line.classList.add("is-still");
+    markToday(nodes[START - 1]);
+  };
+
   if (reduced) {
     nodes.forEach(addNode);
     addSkillLinks();
+    addLabels();
+    markToday(nodes[nodes.length - 1]);
     return;
   }
-  // Grow one dot at a time, pause on the full network, then start over.
-  const PAUSE_TICKS = 6;
-  let tickCount = 0;
+  grownAtStart();
+  addLabels();
+  // Grow the rest, pause on the full network, then gently fade back to
+  // the half-grown start and grow again.
+  const PAUSE_TICKS = 4;
+  let tickCount = START;
   const tick = () => {
     if (tickCount < nodes.length) {
       addNode(nodes[tickCount]);
+      markToday(nodes[tickCount]);
       if (tickCount === nodes.length - 1) addSkillLinks();
-    } else if (tickCount >= nodes.length + PAUSE_TICKS) {
-      links.replaceChildren();
-      dots.replaceChildren();
-      tickCount = -1;
+    } else if (tickCount === nodes.length + PAUSE_TICKS) {
+      for (const item of [...dots.children, ...links.children]) {
+        if (!item.classList.contains("is-still")) item.classList.add("is-fading");
+      }
+    } else if (tickCount > nodes.length + PAUSE_TICKS) {
+      for (const item of svg.querySelectorAll(".is-fading")) item.remove();
+      markToday(nodes[START - 1]);
+      tickCount = START - 1;
     }
     tickCount += 1;
   };
-  setInterval(tick, 650);
-  tick();
+  setInterval(tick, 900);
 })();

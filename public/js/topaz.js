@@ -376,7 +376,13 @@ const drawOrbDialog = () => {
   const orb = orbElement("orb orb-big");
   orbButton.append(orb);
   orbButton.addEventListener("click", tapOrb);
-  stage.append(rays, orbButton);
+  // "Tap!" bounces under the orb until the first tap, so nobody waits
+  // for it to open by itself.
+  const tapHint = document.createElement("span");
+  tapHint.className = "orb-tap-hint";
+  tapHint.setAttribute("aria-hidden", "true");
+  tapHint.textContent = "Tap!";
+  stage.append(rays, orbButton, tapHint);
 
   // Three dots: how many taps are left.
   const taps = document.createElement("div");
@@ -431,6 +437,7 @@ const tapOrb = async () => {
   const orb = orbDialog.querySelector(".orb-big");
   const dots = orbDialog.querySelectorAll(".orb-taps span");
   dots[opening.taps - 1]?.classList.add("is-done");
+  orbDialog.querySelector(".orb-tap-hint")?.classList.add("is-gone");
   orbDialog.querySelector(".orb-status").textContent = "";
   if (!opening.request) {
     opening.request = fetch("/api/progress-tree", {

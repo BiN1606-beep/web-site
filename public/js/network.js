@@ -382,6 +382,35 @@ const setUpProgressNetwork = () => {
         .attr("d", (link) => networkLinkPath(link));
       network.nodeLayer.selectAll("g.net-node")
         .attr("transform", (node) => `translate(${node.x},${node.y})`);
+      // A name goes right, left or under its dot: whichever side has the
+      // fewest other dots in the way (an area's big circle, other steps).
+      // Goals and today's step always; finished steps too while the
+      // network is small enough for this to stay cheap.
+      const placed = network.sim.nodes();
+      const named = placed.length <= 160
+        ? "g.net-node.is-goal text, g.net-node.is-step.is-current text, g.net-node.is-step.is-done text"
+        : "g.net-node.is-goal text, g.net-node.is-step.is-current text";
+      network.nodeLayer.selectAll(named)
+        .each(function placeName(goal) {
+          const width = Math.min(String(this.textContent || "").length, 32) * (goal.kind === "goal" ? 7.5 : 6.5);
+          const gap = goal.r + 6;
+          const sides = [
+            { anchor: "start", x: gap, y: 4, box: [gap, -9, gap + width, 9] },
+            { anchor: "end", x: -gap, y: 4, box: [-gap - width, -9, -gap, 9] },
+            { anchor: "middle", x: 0, y: goal.r + 16, box: [-width / 2, goal.r + 3, width / 2, goal.r + 21] },
+          ];
+          const crowd = ([left, top, right, bottom]) => placed.reduce((count, other) => {
+            if (other === goal || !Number.isFinite(other.x)) return count;
+            const dx = other.x - goal.x;
+            const dy = other.y - goal.y;
+            const r = other.r + 3;
+            return count + (dx + r > left && dx - r < right && dy + r > top && dy - r < bottom ? (other.kind === "area" ? 3 : 1) : 0);
+          }, 0);
+          const best = sides.reduce((pick, side) => (crowd(side.box) < crowd(pick.box) ? side : pick));
+          this.setAttribute("text-anchor", best.anchor);
+          this.setAttribute("x", best.x);
+          this.setAttribute("y", best.y);
+        });
     });
   new ResizeObserver(() => fitProgressNetwork(false)).observe(netStage);
 };
@@ -707,6 +736,7 @@ const renderNetwork = (goals = network.goals, sproutId = null, { alpha = null } 
       kind: "goal",
       goalId: goal.id,
       label: goal.goal,
+      areaId: `area:${goal.area}`,
       color,
       active: goal.active,
       finished: goal.finished,
@@ -903,6 +933,10 @@ const renderNetwork = (goals = network.goals, sproutId = null, { alpha = null } 
     .attr("y", (node) => (node.kind === "area" ? node.r + 18 : 4))
     .attr("text-anchor", (node) => (node.kind === "area" ? "middle" : "start"));
   nodeGroups.select("title").text((node) => (node.status === "locked" ? "Locked step" : node.label));
+  // A young network (few finished steps) shows every step's name on big
+  // screens, where there is room (css/network.css); bigger ones keep the
+  // names for hover, tap or zoom so they don't turn into a wall of text.
+  treeGrowth.classList.toggle("is-few", nodes.filter((node) => node.kind === "step" && node.status === "done").length <= 12);
 
   // A burst of light where a step was just completed.
   const sproutIds = Array.isArray(sproutId) ? sproutId : [sproutId];

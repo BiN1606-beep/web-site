@@ -475,3 +475,13 @@ html.is-dark body .background-toggle .moon-icon {
   font-family: var(--font-body);
   font-size: 0.75rem;
 }
+
+/* Profile without a name yet: "Add your name" is a link to the editor
+   (js/profile.js). */
+#profile-view-display-name.is-missing-name {
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}

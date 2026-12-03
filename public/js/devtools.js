@@ -57,6 +57,8 @@ const showDevToast = (message, isError = false) => {
 // Settings button.
 const showDevToolsButton = (isDev) => {
   if (devToolsButton) devToolsButton.hidden = !isDev;
+  const developerSection = document.querySelector("#developer-section");
+  if (developerSection) developerSection.hidden = !isDev;
 };
 
 // ---- Talking to the server ----

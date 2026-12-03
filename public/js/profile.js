@@ -24,7 +24,12 @@ const updateProfileDisplay = (profile) => {
   accountEmail.textContent = profile.email;
   settingsEditProfileButton.disabled = !profileLoaded;
   profileViewEditButton.disabled = !profileLoaded;
-  profileViewDisplayName.textContent = profile.display_name || profile.email;
+  // No name yet: say so and make it a shortcut to the editor, instead of
+  // showing the email address as if it were a name.
+  const hasName = Boolean(profile.display_name && profile.display_name !== profile.email);
+  profileViewDisplayName.textContent = hasName ? profile.display_name : "Add your name";
+  profileViewDisplayName.classList.toggle("is-missing-name", !hasName);
+  profileViewPlaceholder.textContent = hasName ? Array.from(profile.display_name.trim())[0]?.toUpperCase() || "?" : "?";
   profileViewEmail.textContent = profile.email;
   profileViewGender.textContent = profile.gender || "";
   profileViewGender.hidden = !profile.gender;
@@ -32,6 +37,13 @@ const updateProfileDisplay = (profile) => {
   profileViewGoals.textContent = profile.goals || realGoalsText();
   showPicture(profileViewPicture, profileViewPlaceholder, profile.profile_picture);
 };
+
+// Tapping "Add your name" opens the profile editor.
+profileViewDisplayName.addEventListener("click", () => {
+  if (profileViewDisplayName.classList.contains("is-missing-name") && !profileViewEditButton.disabled) {
+    profileViewEditButton.click();
+  }
+});
 
 const updateBioCount = () => {
   profileBioCount.textContent = `${Array.from(profileBioInput.value).length} / 250`;
