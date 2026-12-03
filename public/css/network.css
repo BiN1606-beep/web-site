@@ -183,6 +183,12 @@
   opacity: 1;
 }
 
+/* Today's step always shows its name, so you can find it at a glance. */
+.tree-growth .net-node.is-step.is-current text {
+  font-weight: 600;
+  opacity: 1;
+}
+
 /* The milestone (last step of a finished goal) keeps its name visible. */
 .tree-growth .net-node.is-milestone text {
   font-weight: 600;

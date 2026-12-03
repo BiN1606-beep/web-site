@@ -6,7 +6,8 @@
 //   2. Marks the page with "is-standalone" when Osiris runs from the home
 //      screen, so the CSS can drop browser-only things.
 //   3. Keeps the phone's status bar the same color as the current theme.
-//   4. Offers "Get the app": a small floating chip on phones. On Android
+//   4. Offers "Get the app": a small floating chip on phones, on the home
+//      page once the first daily step is done (see chipWanted). On Android
 //      (Chrome, Edge, Samsung) it opens the browser's own install prompt.
 //      On iPhone, where Safari has no install prompt, it shows three
 //      animated steps: Share, Add to Home Screen, open.
@@ -102,13 +103,42 @@
     setTimeout(() => old.remove(), 300);
   };
 
+  // The chip waits until it can't get in the way of someone's first day:
+  // only on the home page (not the welcome page, before sign-up), only
+  // after the first daily step is done (the streak flame is lit), and
+  // never while a sheet, lesson or dialog is open, because it floats over
+  // the bottom of the screen where their main buttons are.
+  const homePanel = document.querySelector("#progress-tree-page");
+  const homeGoalPill = document.querySelector("#home-goal-pill");
+  const streakFlame = document.querySelector("#streak-flame");
+  const somethingOpen = () => document.querySelector("dialog[open]") !== null
+    || homeGoalPill?.getAttribute("aria-expanded") === "true"
+    || root.classList.contains("show-startup") && document.querySelector("#startup-screen") !== null;
+  const firstStepDone = () => streakFlame !== null && !streakFlame.hidden
+    && streakFlame.classList.contains("is-lit");
+  const chipWanted = () => canInstall() && !recentlyDismissed() && isPhoneSized()
+    && firstStepDone() && !somethingOpen();
+
+  let chipWatch = null;
+  const watchChip = () => {
+    if (chipWatch) return;
+    // A light check every 1.5 s: shows the chip once the moment is right,
+    // and tucks it away again while something opens on top.
+    chipWatch = setInterval(() => {
+      if (!canInstall() || recentlyDismissed()) {
+        clearInterval(chipWatch);
+        hideChip();
+        return;
+      }
+      if (!chip && chipWanted()) showChip();
+      else if (chip && somethingOpen()) hideChip();
+    }, 1500);
+  };
+
   const showChip = () => {
-    if (chip || !canInstall() || recentlyDismissed() || !isPhoneSized()) return;
-    // Wait for the intro animation on the home page to finish.
-    if (root.classList.contains("show-startup") && document.querySelector("#startup-screen")) {
-      setTimeout(showChip, 1500);
-      return;
-    }
+    if (!streakFlame) return;
+    watchChip();
+    if (chip || !chipWanted()) return;
     chip = document.createElement("div");
     chip.className = "install-chip";
     chip.innerHTML = `
@@ -122,6 +152,10 @@
       rememberDismissed();
       hideChip();
     });
+    // Float just above the goal card at the bottom of the home page, not
+    // on top of it.
+    const pillBox = homeGoalPill && !homeGoalPill.hidden ? homeGoalPill.getBoundingClientRect() : null;
+    if (pillBox?.height) chip.style.bottom = `${Math.round(window.innerHeight - pillBox.top + 10)}px`;
     document.body.append(chip);
   };
 

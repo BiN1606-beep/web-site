@@ -296,10 +296,33 @@ const fitProgressNetwork = (animate = true) => {
     (animate ? svg.transition().duration(600) : svg).call(network.zoom.transform, transform);
     return;
   }
-  const shownGoals = network.focusOnly ? 1 : network.goals.length;
-  const span = shownGoals > 1 ? 700 : 480;
-  const scale = Math.min(1.3, Math.max(0.45, Math.min(box.width, box.height) / span));
-  const transform = d3.zoomIdentity.translate(box.width / 2, box.height / 2).scale(scale);
+  // The web: fit to where the dots actually are, leaving room for the
+  // buttons on top and the goal card at the bottom, so a small first
+  // network fills the screen instead of floating in the middle of it.
+  const placed = (network.sim?.nodes() || []).filter((node) => Number.isFinite(node.x) && Number.isFinite(node.y));
+  const topRoom = 96;
+  const bottomRoom = 110;
+  const usable = { width: box.width - 48, height: box.height - topRoom - bottomRoom };
+  let transform;
+  if (placed.length > 1 && usable.width > 0 && usable.height > 0) {
+    const xs = placed.map((node) => node.x);
+    const ys = placed.map((node) => node.y);
+    // Names are written to the right of the dots: keep room for them.
+    const left = Math.min(...xs) - 30;
+    const right = Math.max(...xs) + 150;
+    const top = Math.min(...ys) - 40;
+    const bottom = Math.max(...ys) + 40;
+    // At most 1.45: from 1.5 the network writes every name (is-zoomed).
+    const scale = Math.min(1.45, Math.max(0.35, Math.min(usable.width / (right - left), usable.height / (bottom - top))));
+    transform = d3.zoomIdentity
+      .translate(box.width / 2 - ((left + right) / 2) * scale, topRoom + usable.height / 2 - ((top + bottom) / 2) * scale)
+      .scale(scale);
+  } else {
+    const shownGoals = network.focusOnly ? 1 : network.goals.length;
+    const span = shownGoals > 1 ? 700 : 480;
+    const scale = Math.min(1.3, Math.max(0.45, Math.min(box.width, box.height) / span));
+    transform = d3.zoomIdentity.translate(box.width / 2, box.height / 2).scale(scale);
+  }
   const svg = d3.select(treeGrowth);
   (animate ? svg.transition().duration(600) : svg).call(network.zoom.transform, transform);
 };
@@ -869,12 +892,17 @@ const renderNetwork = (goals = network.goals, sproutId = null, { alpha = null } 
   // tooltip and in the side panel. Phones get shorter labels so a goal
   // near the edge doesn't run off the screen.
   const maxLabel = window.matchMedia("(max-width: 560px)").matches ? 18 : 32;
+  // Locked steps get no name on the dot: a dashed ring already says
+  // "locked", and a dozen "Locked" words piled on top of today's step.
   nodeGroups.select("text")
-    .text((node) => (node.label.length > maxLabel ? `${node.label.slice(0, maxLabel - 2).trimEnd()}…` : node.label))
+    .text((node) => {
+      if (node.status === "locked") return "";
+      return node.label.length > maxLabel ? `${node.label.slice(0, maxLabel - 2).trimEnd()}…` : node.label;
+    })
     .attr("x", (node) => (node.kind === "area" ? 0 : node.r + 6))
     .attr("y", (node) => (node.kind === "area" ? node.r + 18 : 4))
     .attr("text-anchor", (node) => (node.kind === "area" ? "middle" : "start"));
-  nodeGroups.select("title").text((node) => node.label);
+  nodeGroups.select("title").text((node) => (node.status === "locked" ? "Locked step" : node.label));
 
   // A burst of light where a step was just completed.
   const sproutIds = Array.isArray(sproutId) ? sproutId : [sproutId];
