@@ -96,6 +96,8 @@ html.is-dark .game-button {
 .lesson-card {
   display: grid;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   align-content: center;
   gap: 0.85rem;
   padding: 0.5rem 0.25rem;
@@ -169,6 +171,267 @@ html.is-dark .game-button {
 .lesson-actions .profile-secondary-button {
   min-height: 3rem;
   border-radius: 0.9rem;
+}
+
+/* ---- Why, how-to and tasks on the lesson cards ---- */
+.lesson-extra {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.lesson-extra:empty {
+  display: none;
+}
+
+.lesson-why {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0;
+  max-width: none;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--leaf) 12%, var(--panel));
+  color: var(--text);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.lesson-why::before {
+  content: "";
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-top: 0.35rem;
+  border-radius: 0 50%;
+  background: var(--leaf);
+}
+
+.lesson-how {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: how;
+}
+
+.lesson-how li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  line-height: 1.45;
+  counter-increment: how;
+  animation: lesson-pop-in 320ms ease-out both;
+}
+
+.lesson-how li:nth-child(2) { animation-delay: 70ms; }
+.lesson-how li:nth-child(3) { animation-delay: 140ms; }
+.lesson-how li:nth-child(4) { animation-delay: 210ms; }
+.lesson-how li:nth-child(5) { animation-delay: 280ms; }
+
+.lesson-how li::before {
+  content: counter(how);
+  display: grid;
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.lesson-tip {
+  margin: 0;
+  max-width: none;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+/* A task: one big tappable row. Tapping it ticks it with a pop. */
+.lesson-task {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  animation: lesson-pop-in 320ms ease-out both;
+}
+
+.lesson-task:nth-child(2) { animation-delay: 70ms; }
+.lesson-task:nth-child(3) { animation-delay: 140ms; }
+.lesson-task:nth-child(4) { animation-delay: 210ms; }
+
+.lesson-task-tap {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 3.6rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--panel-border);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: 0 3px 0 var(--panel-border);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 80ms ease, box-shadow 80ms ease, border-color 200ms ease, background 200ms ease;
+}
+
+.lesson-task-tap:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--panel-border);
+}
+
+.lesson-task-check {
+  display: grid;
+  flex: none;
+  width: 1.7rem;
+  height: 1.7rem;
+  place-items: center;
+  border: 2px solid var(--panel-border);
+  border-radius: 50%;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+
+.lesson-task.is-done .lesson-task-tap {
+  border-color: var(--leaf);
+  background: color-mix(in srgb, var(--leaf) 12%, var(--panel));
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--leaf) 55%, transparent);
+}
+
+.lesson-task.is-done .lesson-task-check {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  animation: lesson-count-pop 380ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.lesson-task.is-done .lesson-task-check::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.8rem;
+  margin-top: -0.15rem;
+  border: solid #fff;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+
+.lesson-task.is-done .lesson-task-text {
+  color: var(--muted);
+}
+
+/* Countdown timer: a ring that empties as the time runs out. */
+.lesson-timer {
+  --timer-left: 1;
+  --timer-size: 4.2rem;
+  position: relative;
+  display: grid;
+  flex: none;
+  width: var(--timer-size);
+  height: var(--timer-size);
+  place-content: center;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--panel) 80%, transparent 81%),
+    conic-gradient(var(--sun, #ff9600) calc(var(--timer-left) * 360deg), var(--surface) 0);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.lesson-timer b {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.lesson-timer span {
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.lesson-timer:not(.is-running) {
+  animation: lesson-timer-nudge 2.2s 1s ease-in-out infinite;
+}
+
+.lesson-timer.is-running span {
+  color: var(--sun, #d96a00);
+}
+
+.lesson-timer.is-finished {
+  background:
+    radial-gradient(closest-side, var(--leaf) 80%, transparent 81%),
+    conic-gradient(var(--leaf) 360deg, var(--leaf) 0);
+  color: #fff;
+  animation: lesson-count-pop 450ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.lesson-timer.is-finished span {
+  color: #fff;
+}
+
+/* A step with no tasks but a time: one big timer in the middle. */
+.lesson-card.has-big-timer .lesson-extra {
+  justify-items: center;
+  padding-top: 0.5rem;
+}
+
+.lesson-card.has-big-timer .lesson-timer {
+  --timer-size: 10rem;
+}
+
+.lesson-card.has-big-timer .lesson-timer b {
+  font-size: 2rem;
+}
+
+.lesson-card.has-big-timer .lesson-timer span {
+  font-size: 0.9rem;
+}
+
+/* The step card on the first card: a bit smaller, there's more below. */
+.lesson-card[data-kind="intro"] h2 {
+  font-size: clamp(1.6rem, 5.5vw, 2rem);
+}
+
+.lesson-card[data-kind="intro"] .lesson-text {
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+@keyframes lesson-pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes lesson-timer-nudge {
+  0%, 80%, 100% { transform: scale(1); }
+  88% { transform: scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-how li,
+  .lesson-task,
+  .lesson-task.is-done .lesson-task-check,
+  .lesson-timer,
+  .lesson-timer.is-finished {
+    animation: none;
+  }
 }
 
 /* Leaves from the celebration fly out of the middle of the lesson. */

@@ -1,5 +1,7 @@
-// Today's step as a short game, one card at a time, like a language-learning
-// app: why it matters → how to do it → your tasks → finish.
+// Today's step as a short game, like a language-learning app, in as few
+// taps as possible: one card with the step, why it matters and how to do it,
+// then one card where you tap off your tasks (with a countdown timer for
+// anything timed) and finish.
 //
 // The step card in the panel only shows the title and a Start button, so the
 // instructions don't crowd the screen. Everything the lesson shows comes from
@@ -17,6 +19,7 @@ const lessonCard = document.querySelector("#lesson-card");
 const lessonLabel = document.querySelector("#lesson-label");
 const lessonTitle = document.querySelector("#lesson-title");
 const lessonText = document.querySelector("#lesson-text");
+const lessonExtra = document.querySelector("#lesson-extra");
 const lessonCheer = document.querySelector("#lesson-cheer");
 const lessonNext = document.querySelector("#lesson-next");
 const lessonSecondary = document.querySelector("#lesson-secondary");
@@ -59,51 +62,180 @@ const drawStepCardDay = () => {
 
 const taskCheckboxes = () => [...treeStepTasks.querySelectorAll("input[type='checkbox']")];
 
-// Turns the step into a list of cards. Each card has a label, a title or a
-// text, and what the big button says.
+// Minutes in a task or a step time like "Walk 10 minutes" or "15 min", for
+// the countdown timer. Only plain, short durations count: "20 min a day for
+// a week" is about the whole week, not one sitting.
+const timerMinutes = (text) => {
+  const match = /^\D{0,60}?\b(\d{1,3})\s*(?:min|mins|minute|minutes)\b(?!\s*(?:a|per|each|every)\b)/i.exec(String(text || ""));
+  const minutes = match ? Number(match[1]) : 0;
+  return minutes >= 1 && minutes <= 90 ? minutes : 0;
+};
+
+// Running timers, kept while the lesson is closed so a walk can go on
+// with the phone in a pocket: "step number:task" → end time in ms.
+const lessonTimers = new Map();
+let lessonTimerTick = null;
+
+// Two cards: the step (with why and how), then the tasks. A step without
+// tasks gets one "do it" card with a timer when the step has a time.
 const buildLessonCards = (step) => {
-  const cards = [{ kind: "intro", label: "Today's step", title: step.title, text: step.description, button: "Let's go" }];
-  if (step.why) cards.push({ kind: "why", label: "Why it matters", text: shortWhy(step.why), button: "Got it" });
   const how = Array.isArray(step.how) ? step.how : [];
-  how.forEach((item, index) => {
-    cards.push({ kind: "how", label: `How to do it · ${index + 1} of ${how.length}`, text: item, button: "Next" });
-  });
-  if (!how.length) {
-    cards.push({
-      kind: "ask",
-      label: "How to do it",
-      text: "Want your AI coach to break this step into small, simple moves?",
-      button: "Show me how",
-      secondary: "Skip",
-    });
-  }
-  if (step.tip) cards.push({ kind: "tip", label: "Tip", text: step.tip, button: "Nice" });
+  const cards = [{
+    kind: "intro",
+    label: "Today's step",
+    title: step.title,
+    text: step.description,
+    why: step.why ? shortWhy(step.why) : "",
+    how,
+    tip: step.tip || "",
+    button: "Let's go",
+    secondary: how.length ? "" : "Show me how",
+  }];
   const tasks = Array.isArray(step.tasks) ? step.tasks : [];
-  tasks.forEach((task, index) => {
-    cards.push({
-      kind: "task",
-      task: index,
-      label: `Your turn · ${index + 1} of ${tasks.length}`,
-      title: task,
-      button: "I did it",
-      secondary: "Not yet",
-    });
-  });
   cards.push({
-    kind: "finish",
-    label: "Last step",
-    title: "All done?",
-    text: "Mark the step complete and watch your network grow.",
+    kind: "tasks",
+    label: tasks.length ? "Your turn · tap each one when it's done" : "Your turn",
+    title: tasks.length ? "" : step.title,
+    tasks,
+    minutes: tasks.length ? 0 : timerMinutes(step.time),
     button: "Complete step",
     secondary: "Not yet",
   });
   return cards;
 };
 
+const lessonEl = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
+const formatClock = (ms) => {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+};
+
+// A round countdown button. Tap to start; the ring empties as time runs
+// out; at zero it cheers and calls done (which ticks the task).
+const buildTimer = (key, minutes, done) => {
+  const button = lessonEl("button", "lesson-timer");
+  button.type = "button";
+  button.style.setProperty("--timer-left", "1");
+  const clock = lessonEl("b", "", `${minutes}:00`);
+  const hint = lessonEl("span", "", "Start");
+  button.append(clock, hint);
+  button.setAttribute("aria-label", `Start a ${minutes} minute timer`);
+  const total = minutes * 60000;
+  const draw = () => {
+    const end = lessonTimers.get(key);
+    if (!end) return;
+    const left = end - Date.now();
+    button.classList.add("is-running");
+    button.style.setProperty("--timer-left", String(Math.max(0, left / total)));
+    clock.textContent = formatClock(left);
+    hint.textContent = left > 0 ? "Go!" : "Done";
+    if (left <= 0 && !button.classList.contains("is-finished")) {
+      button.classList.add("is-finished");
+      lessonTimers.delete(key);
+      window.osirisNative?.haptic("success");
+      done();
+    }
+  };
+  button.addEventListener("click", () => {
+    if (lessonTimers.has(key) || button.classList.contains("is-finished")) return;
+    lessonTimers.set(key, Date.now() + total);
+    window.osirisNative?.haptic("tap");
+    startTimerTick();
+    draw();
+  });
+  button.osirisDraw = draw;
+  draw();
+  return button;
+};
+
+const drawTimers = () => {
+  for (const timer of lessonExtra.querySelectorAll(".lesson-timer")) timer.osirisDraw?.();
+  if (!lessonTimers.size && lessonTimerTick) {
+    clearInterval(lessonTimerTick);
+    lessonTimerTick = null;
+  }
+};
+const startTimerTick = () => {
+  if (!lessonTimerTick) lessonTimerTick = setInterval(drawTimers, 250);
+};
+
+// The big button on the tasks card is ready once every task is ticked.
+const drawTasksButton = () => {
+  const card = lessonCards[lessonIndex];
+  if (card?.kind !== "tasks" || completingTreeStep) return;
+  const left = taskCheckboxes().filter((box) => !box.checked).length;
+  lessonNext.disabled = left > 0;
+  lessonNext.textContent = left > 0 ? `${left} to go` : card.button;
+  lessonBarFill.style.width = `${Math.round(50 + 50 * (1 - left / Math.max(1, card.tasks.length)))}%`;
+};
+
+const tickTask = (index, row) => {
+  const box = taskCheckboxes()[index];
+  if (box && !box.checked) {
+    box.checked = true;
+    box.dispatchEvent(new Event("change"));
+  }
+  row?.classList.add("is-done");
+  row?.setAttribute("aria-pressed", "true");
+  cheer();
+  window.osirisNative?.haptic("bump");
+  drawTasksButton();
+};
+
+const drawIntroExtra = (card) => {
+  const parts = [];
+  if (card.why) parts.push(lessonEl("p", "lesson-why", card.why));
+  if (card.how.length) {
+    const list = lessonEl("ol", "lesson-how");
+    for (const item of card.how) list.append(lessonEl("li", "", item));
+    parts.push(list);
+  }
+  if (card.tip) parts.push(lessonEl("p", "lesson-tip", card.tip));
+  lessonExtra.replaceChildren(...parts);
+};
+
+const drawTasksExtra = (card) => {
+  const parts = [];
+  const boxes = taskCheckboxes();
+  card.tasks.forEach((task, index) => {
+    const row = lessonEl("div", "lesson-task");
+    const tap = lessonEl("button", "lesson-task-tap");
+    tap.type = "button";
+    const done = Boolean(boxes[index]?.checked);
+    row.classList.toggle("is-done", done);
+    tap.setAttribute("aria-pressed", String(done));
+    tap.append(lessonEl("span", "lesson-task-check"), lessonEl("span", "lesson-task-text", task));
+    tap.addEventListener("click", () => {
+      if (!row.classList.contains("is-done")) tickTask(index, row);
+    });
+    row.append(tap);
+    const minutes = timerMinutes(task);
+    if (minutes && !done) {
+      row.append(buildTimer(`${lessonStepNumber}:${index}`, minutes, () => {
+        if (!row.classList.contains("is-done")) tickTask(index, row);
+      }));
+      if (lessonTimers.size) startTimerTick();
+    }
+    parts.push(row);
+  });
+  if (!card.tasks.length && card.minutes) {
+    parts.push(buildTimer(`${lessonStepNumber}:step`, card.minutes, () => cheer()));
+    if (lessonTimers.size) startTimerTick();
+  }
+  lessonExtra.replaceChildren(...parts);
+  lessonCard.classList.toggle("has-big-timer", !card.tasks.length && card.minutes > 0);
+};
+
 const showLessonCard = (index) => {
   lessonIndex = Math.max(0, Math.min(index, lessonCards.length - 1));
   const card = lessonCards[lessonIndex];
-  const progress = Math.round((lessonIndex / Math.max(1, lessonCards.length - 1)) * 100);
+  const progress = card.kind === "intro" ? 15 : card.kind === "tasks" ? 50 : 100;
   lessonBarFill.style.width = `${progress}%`;
   lessonBar.setAttribute("aria-valuenow", String(progress));
   lessonLabel.textContent = card.label;
@@ -115,12 +247,19 @@ const showLessonCard = (index) => {
   lessonNext.disabled = false;
   lessonSecondary.textContent = card.secondary || "";
   lessonSecondary.hidden = !card.secondary;
+  lessonSecondary.disabled = false;
+  lessonCard.dataset.kind = card.kind;
+  lessonCard.classList.remove("has-big-timer");
+  if (card.kind === "intro") drawIntroExtra(card);
+  else if (card.kind === "tasks") drawTasksExtra(card);
+  else lessonExtra.replaceChildren();
   // Replay the slide-in animation for every new card.
   lessonCard.classList.remove("is-entering");
   void lessonCard.offsetWidth;
   lessonCard.classList.add("is-entering");
   lessonStreak.hidden = card.kind !== "streak";
   lessonCard.classList.toggle("is-streak", card.kind === "streak");
+  drawTasksButton();
   lessonNext.focus();
 };
 
@@ -153,23 +292,28 @@ const lessonConfetti = () => {
 const openLesson = () => {
   const step = progressTreeState?.current_step;
   if (!step) return;
+  lessonFinishedStep = false;
   lessonStepNumber = progressTreeState.completed_count;
   lessonDayWasDone = Boolean(lessonStreakNow?.checkedInToday);
   lessonCards = buildLessonCards(step);
   lessonCheer.textContent = "";
   // Coming back: jump to the first task that isn't ticked yet.
-  const boxes = taskCheckboxes();
-  const firstOpen = boxes.findIndex((box) => !box.checked);
-  const someDone = boxes.some((box) => box.checked);
-  const start = someDone
-    ? lessonCards.findIndex((card) => (firstOpen === -1 ? card.kind === "finish" : card.kind === "task" && card.task === firstOpen))
-    : 0;
+  const someDone = taskCheckboxes().some((box) => box.checked);
+  const timing = [...lessonTimers.keys()].some((key) => key.startsWith(`${lessonStepNumber}:`));
+  const start = someDone || timing ? 1 : 0;
   if (!lessonDialog.open) lessonDialog.showModal();
   showLessonCard(start);
 };
 
+// Set when the step was finished in this lesson: closing it then pulls
+// the camera back to show the whole network with the new branch.
+let lessonFinishedStep = false;
 const closeLesson = () => {
   if (lessonDialog.open) lessonDialog.close();
+  if (lessonFinishedStep) {
+    lessonFinishedStep = false;
+    window.setTimeout(() => fitProgressNetwork(true), 250);
+  }
 };
 
 // The week (Monday first) as dots: done days filled, today's dot lights
@@ -202,6 +346,7 @@ const drawLessonStreak = (streak) => {
 // The step is finished: one last card, then back to the network. The step
 // that does today's daily task gets the streak moment, like Duolingo.
 const showLessonDone = () => {
+  lessonFinishedStep = true;
   lessonCheer.textContent = "";
   const streak = lessonStreakNow;
   if (streak?.checkedInToday && !lessonDayWasDone && streak.current > 0) {
@@ -235,25 +380,9 @@ lessonNext.addEventListener("click", async () => {
     closeLesson();
     return;
   }
-  if (card.kind === "ask") {
-    // Ask the coach; the new "how" cards appear when the answer arrives
-    // (refreshLesson below). Until then, the button says it's working.
-    lessonNext.disabled = true;
-    lessonNext.textContent = "Asking your coach...";
-    treeStepGuideButton.click();
-    return;
-  }
-  if (card.kind === "task") {
-    const box = taskCheckboxes()[card.task];
-    if (box && !box.checked) {
-      box.checked = true;
-      box.dispatchEvent(new Event("change"));
-    }
-    cheer();
-  }
-  if (card.kind === "finish") {
+  if (card.kind === "tasks") {
     if (treeCompleteButton.disabled) {
-      // Shouldn't happen (every task card ticks its box), but say why.
+      // Shouldn't happen (the button waits for every task), but say why.
       lessonCheer.textContent = treeCompleteButton.textContent;
       return;
     }
@@ -267,10 +396,14 @@ lessonNext.addEventListener("click", async () => {
 
 lessonSecondary.addEventListener("click", () => {
   const card = lessonCards[lessonIndex];
-  if (card.kind === "ask") {
-    showLessonCard(lessonIndex + 1);
+  if (card.kind === "intro") {
+    // Ask the coach; the how-to list appears on this card when the answer
+    // arrives (refreshLesson below).
+    lessonSecondary.disabled = true;
+    lessonSecondary.textContent = "Asking...";
+    treeStepGuideButton.click();
   } else {
-    // "Not yet": come back later, the ticked tasks are kept.
+    // "Not yet": come back later, the ticked tasks and timers are kept.
     closeLesson();
   }
 });
@@ -296,20 +429,17 @@ const refreshLesson = (tree) => {
   }
   // Still the same step, for example the coach's how-to arrived: rebuild
   // the cards and stay on the first new one.
-  const wasAsking = lessonCards[lessonIndex]?.kind === "ask";
+  const wasOnIntro = lessonCards[lessonIndex]?.kind === "intro";
   lessonCards = buildLessonCards(tree.current_step);
-  if (wasAsking) {
-    const firstHow = lessonCards.findIndex((card) => card.kind === "how");
-    showLessonCard(firstHow === -1 ? lessonIndex : firstHow);
-  }
+  if (wasOnIntro) showLessonCard(0);
 };
 
 // If the coach couldn't answer, put the "ask" card's button back.
 const guideObserver = new MutationObserver(() => {
   const card = lessonCards[lessonIndex];
-  if (lessonDialog.open && card?.kind === "ask" && !treeStepGuideButton.disabled) {
-    lessonNext.disabled = false;
-    lessonNext.textContent = card.button;
+  if (lessonDialog.open && card?.kind === "intro" && lessonSecondary.disabled && !treeStepGuideButton.disabled) {
+    lessonSecondary.disabled = false;
+    lessonSecondary.textContent = card.secondary;
     lessonCheer.textContent = treeStatus.textContent;
   }
 });
@@ -318,7 +448,8 @@ guideObserver.observe(treeStepGuideButton, { attributes: true, attributeFilter: 
 // If completing the step failed (the server said no), let the user retry.
 const completeObserver = new MutationObserver(() => {
   const card = lessonCards[lessonIndex];
-  if (lessonDialog.open && card?.kind === "finish" && !completingTreeStep && lessonNext.disabled) {
+  if (lessonDialog.open && card?.kind === "tasks" && !completingTreeStep
+    && lessonNext.textContent === "Growing your network...") {
     lessonNext.disabled = false;
     lessonNext.textContent = card.button;
     lessonCheer.textContent = treeStatus.textContent;
