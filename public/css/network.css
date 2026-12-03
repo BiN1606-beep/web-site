@@ -189,6 +189,13 @@
   opacity: 1;
 }
 
+/* Big screens: a young network names its finished steps too. */
+@media (min-width: 900px) {
+  .tree-growth.is-few .net-node.is-step.is-done text {
+    opacity: 1;
+  }
+}
+
 /* The milestone (last step of a finished goal) keeps its name visible. */
 .tree-growth .net-node.is-milestone text {
   font-weight: 600;
