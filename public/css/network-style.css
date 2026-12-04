@@ -677,6 +677,14 @@ html.is-dark [data-palette="ink"],
    your own network, or a network you grow with a friend. */
 .net-switch-button {
   top: 3.5rem;
+  display: flex;
+  gap: 0.35rem;
+  width: auto;
+  padding: 0 0.75rem 0 0.55rem;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .net-switch-dot {
@@ -811,8 +819,11 @@ html.is-dark [data-palette="ink"],
   display: none;
 }
 
-.shared-home .shared-home-picture {
+/* Room at the top for the buttons and at the bottom for the pill. */
+.shared-home .tree-growth.shared-home-picture {
   display: block;
+  height: calc(100% - 8.5rem);
+  margin-top: 3.4rem;
   animation: shared-home-in 420ms cubic-bezier(0.2, 1.2, 0.4, 1);
 }
 

@@ -51,10 +51,10 @@ const sharedHomeLine = (tree) => {
   }
   if (!communityBool(tree.still_friends)) return "Paused";
   const today = sharedHomeToday(tree);
-  if (today.me && today.partner) return "You both checked in. It grew!";
+  if (today.me && today.partner) return "You both did it. It grew!";
   if (today.me) return `Waiting for ${tree.partner_name}`;
-  if (today.partner) return `${tree.partner_name} checked in. Your turn!`;
-  return "Check in today";
+  if (today.partner) return `${tree.partner_name} did it. Your turn!`;
+  return "Tap to check in";
 };
 
 const showSwitchDot = () => {
@@ -281,6 +281,8 @@ const showSharedHome = (treeId) => {
     setSharedSheetOpen(true);
     renderSharedSheet(tree);
   }
+  // The first time: three small cards on how growing together works.
+  if (tree && !sharedHowToSeen()) window.setTimeout(openSharedHowTo, 500);
 };
 
 const showMyNetwork = () => {
