@@ -1,6 +1,6 @@
 -- Shared trees: two friends (people who follow each other) grow one tree
--- together. Each of them waters it once a day with a short line about what
--- they did, and the tree only grows on the days BOTH of them watered it.
+-- together. Each of them waters it once a day (one tap, with an optional
+-- short line about what they did), and the tree only grows on the days BOTH of them watered it.
 -- A day where only one of you shows up does nothing, so you pull each
 -- other along.
 --
@@ -141,17 +141,24 @@ local function handle_plant(user, body)
     if not partner_id or partner_id == tonumber(user.id) or not title then
         return respond(ngx.HTTP_BAD_REQUEST, { error = "Pick a friend and give your tree a name." })
     end
-    -- Only friends can plant together: the friends view only has a row
-    -- when you follow each other.
+    -- You can invite anyone you follow, or who follows you (unless one of
+    -- you blocked the other). Saying yes makes you follow each other, so
+    -- starting a goal together is also how you become friends.
     local rows = database_query([[
-        WITH friend AS (
-            SELECT friend_id FROM public.user_friends
-            WHERE user_id = $1 AND friend_id = $2
+        WITH linked AS (
+            SELECT 1 FROM public.user_follows follow
+            WHERE follow.status = 'accepted'
+              AND ((follow.follower_id = $1 AND follow.followed_id = $2)
+                OR (follow.follower_id = $2 AND follow.followed_id = $1))
+              AND NOT EXISTS (SELECT 1 FROM public.user_blocks block
+                  WHERE (block.blocker_id = $1 AND block.blocked_id = $2)
+                     OR (block.blocker_id = $2 AND block.blocked_id = $1))
+            LIMIT 1
         ),
         planted AS (
             INSERT INTO public.shared_trees (user_low, user_high, planted_by, title)
-            SELECT LEAST($1::bigint, friend_id), GREATEST($1::bigint, friend_id), $1, $3
-            FROM friend
+            SELECT LEAST($1::bigint, $2::bigint), GREATEST($1::bigint, $2::bigint), $1, $3
+            WHERE EXISTS (SELECT 1 FROM linked)
             ON CONFLICT (user_low, user_high) WHERE status <> 'ended' DO NOTHING
             RETURNING id
         ),
@@ -160,14 +167,14 @@ local function handle_plant(user, body)
             SELECT $2, $1, 'tree_invite' FROM planted
             RETURNING id
         )
-        SELECT (SELECT id FROM planted) AS id, EXISTS (SELECT 1 FROM friend) AS friends
+        SELECT (SELECT id FROM planted) AS id, EXISTS (SELECT 1 FROM linked) AS friends
     ]], user.id, partner_id, title)
     if not rows or not rows[1] then
         return respond(ngx.HTTP_SERVICE_UNAVAILABLE, { error = "Could not plant the tree." })
     end
     local friends = rows[1].friends == true or rows[1].friends == "t"
     if not friends then
-        return respond(ngx.HTTP_CONFLICT, { error = "Follow each other first, then you can grow a tree together." })
+        return respond(ngx.HTTP_CONFLICT, { error = "Follow them first, then you can grow a goal together." })
     end
     if not rows[1].id or rows[1].id == ngx.null then
         return respond(ngx.HTTP_CONFLICT, { error = "You already have a tree with this friend." })
@@ -183,9 +190,23 @@ local function handle_accept(user, tree_id)
             WHERE tree.id = $2 AND tree.status = 'invited'
               AND tree.planted_by <> $1
               AND (tree.user_low = $1 OR tree.user_high = $1)
-              AND EXISTS (SELECT 1 FROM public.user_friends friend
-                  WHERE friend.user_id = $1 AND friend.friend_id = tree.planted_by)
+              AND EXISTS (SELECT 1 FROM public.user_follows follow
+                  WHERE follow.status = 'accepted'
+                    AND ((follow.follower_id = $1 AND follow.followed_id = tree.planted_by)
+                      OR (follow.follower_id = tree.planted_by AND follow.followed_id = $1)))
+              AND NOT EXISTS (SELECT 1 FROM public.user_blocks block
+                  WHERE (block.blocker_id = $1 AND block.blocked_id = tree.planted_by)
+                     OR (block.blocker_id = tree.planted_by AND block.blocked_id = $1))
             RETURNING tree.id, tree.planted_by
+        ),
+        -- Saying yes makes you friends: both of you follow each other.
+        followed AS (
+            INSERT INTO public.user_follows (follower_id, followed_id, status)
+            SELECT $1, planted_by, 'accepted' FROM changed
+            UNION ALL
+            SELECT planted_by, $1, 'accepted' FROM changed
+            ON CONFLICT (follower_id, followed_id) DO UPDATE SET status = 'accepted'
+            RETURNING follower_id
         ),
         notified AS (
             INSERT INTO public.user_notifications (user_id, actor_id, notification_type)
@@ -198,7 +219,7 @@ local function handle_accept(user, tree_id)
         return respond(ngx.HTTP_SERVICE_UNAVAILABLE, { error = "Could not start the tree." })
     end
     if not rows[1] then
-        return respond(ngx.HTTP_CONFLICT, { error = "This invite is no longer open. You need to follow each other to start it." })
+        return respond(ngx.HTTP_CONFLICT, { error = "This invite is no longer open." })
     end
     return respond(ngx.HTTP_OK, { ok = true })
 end
@@ -227,10 +248,14 @@ local function handle_remove(user, tree_id)
 end
 
 local function handle_water(user, tree_id, body)
+    -- A line about what you did is optional: one tap is enough.
     local note = short_text(body.note, 200)
-    if not note then
-        return respond(ngx.HTTP_BAD_REQUEST, { error = "Write one line (up to 200 characters) about what you did today." })
+    local blank = body.note == nil or body.note == ngx.null
+        or (type(body.note) == "string" and not body.note:match("%S"))
+    if not note and not blank then
+        return respond(ngx.HTTP_BAD_REQUEST, { error = "Keep your note to 200 characters." })
     end
+    note = note or "Done"
     if not valid_checkin_day(body.day) then
         return respond(ngx.HTTP_BAD_REQUEST, { error = "A valid day is required." })
     end

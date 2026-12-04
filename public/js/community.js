@@ -101,7 +101,7 @@ const communityButton = (label, className, onClick) => {
     try {
       await onClick(button);
     } catch (error) {
-      communityStatus.textContent = error.message;
+      communityError(error.message);
     } finally {
       button.disabled = button.classList.contains("is-sent");
     }
@@ -126,6 +126,13 @@ const communityMenu = (label, buttons) => {
 // the big picture (js/shared-home.js). Leaf bursts and toasts go to
 // wherever you are: Community when it is open, otherwise that sheet.
 const communityHost = () => (!communityDialog.open && document.querySelector("#shared-home-sheet:not([hidden])")) || communityDialog;
+
+// An error from a button: in Community it shows at the top; on the home
+// screen's sheet it pops up as a toast.
+const communityError = (message) => {
+  if (communityHost() === communityDialog) communityStatus.textContent = message;
+  else communityToast(message);
+};
 
 const communityCelebrate = (anchor, count = 18) => {
   if (communityReduceMotion() || !anchor?.isConnected) return;
@@ -553,39 +560,6 @@ const communityPlantCard = (friend) => {
   return card;
 };
 
-// The last seven days as dots: full when you both watered, half when one
-// of you did.
-const sharedTreeWeek = (tree) => {
-  const week = communityElement("div", "shared-week");
-  week.setAttribute("aria-label", "The last 7 days");
-  const byDay = new Map((tree.days || []).map((day) => [day.day, day]));
-  for (const day of chartLastDays(7, new Date(`${tree.today}T12:00:00`))) {
-    const entry = byDay.get(day);
-    const both = Boolean(entry?.me && entry?.partner);
-    const one = Boolean(entry?.me || entry?.partner);
-    const saved = Boolean(entry?.saved);
-    const dot = communityElement("span", `shared-week-day${both ? " is-both" : one ? " is-one" : ""}${saved ? " is-saved" : ""}`);
-    const name = new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "narrow" });
-    dot.append(communityElement("i"), communityElement("small", "", name));
-    dot.title = both ? "You both checked in" : saved ? "Saved with a side quest" : one ? "Only one of you checked in" : "No check-in";
-    week.append(dot);
-  }
-  return week;
-};
-
-const sharedTreePerson = (person, label, watered, note) => {
-  const pill = communityElement("div", `shared-person${watered ? " is-watered" : ""}`);
-  pill.append(communityAvatar(person, "small"));
-  const text = communityElement("div", "shared-person-text");
-  text.append(communityElement("strong", "", label));
-  text.append(communityElement("span", "", watered ? note : "Not yet"));
-  pill.append(text);
-  const mark = communityElement("span", "shared-person-mark");
-  mark.append(communityIcon(watered ? COMMUNITY_ICONS.check : COMMUNITY_ICONS.drop));
-  pill.append(mark);
-  return pill;
-};
-
 // The side quest box, shown when you checked in today and your friend
 // hasn't: one small task keeps the streak alive, once in a row.
 const sharedSideQuest = (tree, today) => {
@@ -642,10 +616,19 @@ const sharedNetworkStage = (tree, animateFrom = null) => {
   stage.append(picture, details);
   const drawn = { ...tree, waitingSide: sharedWaitingSide(tree) };
   if (tree.status === "growing") {
-    const expand = communityButton("", "shared-expand", () => openSharedNetwork(drawn));
+    // Open it on the home screen, big, where your own network usually is
+    // (js/shared-home.js). Same place as the Together button there.
+    const expand = communityButton("", "shared-expand", () => {
+      if (typeof showSharedHome !== "function") {
+        openSharedNetwork(drawn);
+        return;
+      }
+      closePanel(communityDialog);
+      showSharedHome(tree.id);
+    });
     expand.append(communityIcon(COMMUNITY_ICONS.expand));
-    expand.setAttribute("aria-label", `Open ${tree.title} big`);
-    expand.title = "Open big";
+    expand.setAttribute("aria-label", `Show ${tree.title} on the home screen`);
+    expand.title = "Show on the home screen";
     stage.append(expand);
   }
   drawSharedTree(picture, drawn, { animateFrom, onSelect: showDetails });
@@ -740,29 +723,22 @@ const sharedTreeCard = (tree) => {
     return card;
   }
 
-  // Growing: the size, the stage, and today.
-  const stage = sharedTreeStage(tree.grown);
-  const streak = sharedTreeStreak(tree.days || [], tree.today);
-  const stats = communityElement("div", "shared-tree-stats");
-  const grownStat = communityElement("div", "shared-stat");
-  grownStat.append(communityElement("strong", "", String(tree.grown)), communityElement("span", "", tree.grown === 1 ? "day together" : "days together"));
-  const stageStat = communityElement("div", "shared-stat");
-  stageStat.append(communityElement("strong", "", stage.name), communityElement("span", "", stage.next ? `${stage.daysToNext} to ${stage.next.toLowerCase()}` : "fully grown"));
-  const streakStat = communityElement("div", "shared-stat");
-  streakStat.append(communityElement("strong", "", String(streak)), communityElement("span", "", "in a row"));
-  stats.append(grownStat, stageStat, streakStat);
-  card.append(stats);
-
+  // Growing. Kept short on purpose: who has checked in today, one big
+  // button, your streak together, and how close the next stage is.
   const today = (tree.days || []).find((day) => day.day === tree.today) || {};
-  const people = communityElement("div", "shared-people");
-  people.append(
-    sharedTreePerson({ display_name: "You", picture: communityState?.me_picture }, "You", Boolean(today.me), today.me),
-    sharedTreePerson(partner, tree.partner_name, Boolean(today.partner), today.partner),
+  const stillFriends = communityBool(tree.still_friends);
+  const streak = sharedTreeStreak(tree.days || [], tree.today);
+  head.insertBefore(sharedStreakChip(streak), menu);
+
+  // The two of you. A face lights up once that person checked in today;
+  // your friend's face gets a Nudge while they haven't.
+  const duo = communityElement("div", `shared-duo${today.me && today.partner ? " is-both" : ""}`);
+  duo.append(
+    sharedFace({ display_name: "You", picture: communityState?.me_picture }, "You", "is-me", today.me),
+    communityElement("span", "shared-duo-link"),
+    sharedFace(partner, tree.partner_name, "is-friend", today.partner),
   );
-  // Nudge: remind your friend to hop on and check in. Their phone gets a
-  // notification (when they turned reminders on) and their inbox a note.
-  if (!today.partner && communityBool(tree.still_friends)) {
-    const partnerPill = people.lastChild;
+  if (!today.partner && stillFriends && tree.status === "growing") {
     const nudged = communityBool(tree.nudged_today);
     const nudge = communityButton("", `shared-nudge${nudged ? " is-sent" : ""}`, async (button) => {
       await communityPost({ action: "tree_nudge", treeId: String(tree.id), day: sharedTreeToday() });
@@ -775,67 +751,193 @@ const sharedTreeCard = (tree) => {
     nudge.append(communityIcon(nudged ? COMMUNITY_ICONS.check : COMMUNITY_ICONS.bell), document.createTextNode(nudged ? "Nudged" : "Nudge"));
     nudge.setAttribute("aria-label", nudged ? `You nudged ${tree.partner_name} today` : `Nudge ${tree.partner_name} to check in`);
     if (nudged) nudge.disabled = true;
-    partnerPill.querySelector(".shared-person-mark").replaceWith(nudge);
+    duo.lastChild.append(nudge);
   }
-  card.append(people);
+  card.append(duo);
 
-  if (!communityBool(tree.still_friends)) {
+  if (!stillFriends) {
     card.append(communityElement("p", "shared-tree-note", "Paused. Follow each other again to keep it growing."));
   } else if (!today.me) {
-    const form = communityElement("form", "shared-water");
-    const input = communityElement("input");
-    input.type = "text";
-    input.maxLength = 200;
-    input.required = true;
-    input.placeholder = "What did you do today?";
-    input.setAttribute("aria-label", "What did you do today?");
-    const water = communityElement("button", "save-button shared-water-button");
-    water.type = "submit";
-    water.append(communityIcon(COMMUNITY_ICONS.drop), document.createTextNode("Check in"));
-    form.append(input, water);
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      water.disabled = true;
-      try {
-        const result = await communityPost({
-          action: "tree_water",
-          treeId: String(tree.id),
-          day: sharedTreeToday(),
-          note: input.value.trim(),
-        });
-        await loadCommunityTrees();
-        renderTrees();
-        const host = communityHost();
-        const fresh = host.querySelector(`[data-tree-id="${tree.id}"] .shared-tree-picture`);
-        // Topaz gems for checking in (public/js/topaz.js), rising from the card.
-        applyTopazFromCommunity(result.topaz, host.querySelector(`[data-tree-id="${tree.id}"] .shared-person.is-watered`) || fresh);
-        if (result.grew) {
-          communityCelebrate(fresh, 26);
-          communityToast("You both checked in. Your network grew!");
-        } else {
-          host.querySelector(`[data-tree-id="${tree.id}"] .shared-person.is-watered`)?.classList.add("is-splash");
-          communityToast(`Checked in. It grows when ${tree.partner_name} checks in too.`);
-        }
-      } catch (error) {
-        communityStatus.textContent = error.message;
-      } finally {
-        water.disabled = false;
-      }
-    });
-    card.append(form);
+    card.append(sharedCheckIn(tree));
   } else if (!today.partner) {
-    card.append(communityElement("p", "shared-tree-note is-waiting", `Waiting for ${tree.partner_name}.`));
+    card.append(communityElement("p", "shared-tree-note is-waiting", `You're done. Waiting for ${tree.partner_name}.`));
     card.append(sharedSideQuest(tree, today));
   } else {
-    card.append(communityElement("p", "shared-tree-note is-done", "You both checked in today. It grew."));
+    card.append(communityElement("p", "shared-tree-note is-done", "You both did it today. It grew!"));
   }
-  card.append(sharedTreeWeek(tree));
+  card.append(sharedStageBar(tree.grown));
+  const how = communityButton("How does it work?", "shared-how-link", () => openSharedHowTo());
+  card.append(how);
   return card;
+};
+
+// Your streak together, as a little flame like the one in the header.
+const sharedStreakChip = (streak) => {
+  const chip = communityElement("span", `shared-streak${streak ? " is-lit" : ""}`);
+  chip.innerHTML = '<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1.5c.6 4-1.6 6.3-3.7 8.6C6.2 12.4 4 14.8 4 18.6 4 23.2 7.6 26.5 12 26.5s8-3.3 8-7.9c0-3.4-1.6-5.6-3-7.4-.4 1.7-1.3 2.9-2.7 3.4.6-4.6-.4-8.7-2.3-11.2Z"></path></svg>';
+  chip.append(communityElement("b", "", String(streak)));
+  chip.title = `${streak} ${streak === 1 ? "day" : "days"} in a row together`;
+  chip.setAttribute("aria-label", chip.title);
+  return chip;
+};
+
+// One face: the picture or first letter, the name, and a tick once they
+// checked in today (with their line, if they wrote one).
+const sharedFace = (person, label, side, note) => {
+  const face = communityElement("div", `shared-face ${side}${note ? " is-in" : ""}`);
+  const ring = communityElement("div", "shared-face-ring");
+  ring.append(communityAvatar(person));
+  if (note) {
+    const tick = communityElement("span", "shared-face-tick");
+    tick.append(communityIcon(COMMUNITY_ICONS.check));
+    ring.append(tick);
+  }
+  face.append(ring, communityElement("strong", "", label));
+  const line = note && note !== "Done" ? note : note ? "Done" : "Not yet";
+  face.append(communityElement("span", "shared-face-note", line));
+  return face;
+};
+
+// Checking in is one tap. A line about what you did is optional.
+const sharedCheckIn = (tree) => {
+  const form = communityElement("form", "shared-water");
+  const water = communityElement("button", "save-button shared-water-button");
+  water.type = "submit";
+  water.append(communityIcon(COMMUNITY_ICONS.check), document.createTextNode("I did it today"));
+  const noteToggle = communityElement("button", "shared-note-toggle", "+ Add a note");
+  noteToggle.type = "button";
+  const input = communityElement("input");
+  input.type = "text";
+  input.maxLength = 200;
+  input.placeholder = "What did you do? (optional)";
+  input.setAttribute("aria-label", "What did you do today? (optional)");
+  input.hidden = true;
+  noteToggle.addEventListener("click", () => {
+    input.hidden = false;
+    noteToggle.hidden = true;
+    input.focus();
+  });
+  form.append(water, noteToggle, input);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    water.disabled = true;
+    try {
+      const result = await communityPost({
+        action: "tree_water",
+        treeId: String(tree.id),
+        day: sharedTreeToday(),
+        note: input.value.trim(),
+      });
+      await loadCommunityTrees();
+      renderTrees();
+      const host = communityHost();
+      // Topaz for checking in (public/js/topaz.js).
+      applyTopazFromCommunity(result.topaz);
+      const face = host.querySelector(`[data-tree-id="${tree.id}"] .shared-face.is-me`);
+      face?.classList.add("is-splash");
+      if (result.grew) {
+        communityCelebrate(host.querySelector(`[data-tree-id="${tree.id}"] .shared-duo`) || face, 26);
+        communityToast("You both did it. Your network grew!");
+      } else {
+        communityCelebrate(face, 12);
+        communityToast(`Done! It grows when ${tree.partner_name} checks in too.`);
+      }
+    } catch (error) {
+      communityError(error.message);
+    } finally {
+      water.disabled = false;
+    }
+  });
+  return form;
+};
+
+// How far the network is from its next stage, as a bar.
+const sharedStageBar = (grown) => {
+  const stage = sharedTreeStage(grown);
+  const bar = communityElement("div", "shared-stage-bar");
+  const from = SHARED_TREE_STAGES.find(([, name]) => name === stage.name)?.[0] ?? 0;
+  const to = stage.next ? SHARED_TREE_STAGES.find(([, name]) => name === stage.next)[0] : grown;
+  const part = stage.next ? (grown - from) / Math.max(1, to - from) : 1;
+  const labels = communityElement("div", "shared-stage-labels");
+  labels.append(communityElement("strong", "", stage.name),
+    communityElement("span", "", stage.next ? `${stage.next} in ${stage.daysToNext} ${stage.daysToNext === 1 ? "day" : "days"}` : "Fully grown"));
+  const track = communityElement("div", "shared-stage-track");
+  const fill = communityElement("i");
+  fill.style.width = `${Math.round(Math.max(0.04, part) * 100)}%`;
+  track.append(fill);
+  bar.append(labels, track);
+  bar.title = `${grown} ${grown === 1 ? "day" : "days"} together`;
+  return bar;
+};
+
+// "How does it work?": three small cards, shown once the first time you
+// open a shared network, and again from the link on the card.
+const SHARED_HOW_TO = [
+  ["Both check in", "Tap \"I did it today\". Your network only grows on days you BOTH do it."],
+  ["Your friend is late?", "Nudge them. Or do a quick side quest to save your streak for one day."],
+  ["Watch it grow", "Every day together adds a dot. Seven dots make a row, and it grows into bigger stages."],
+];
+const openSharedHowTo = () => {
+  const dialog = communityElement("dialog", "shared-howto");
+  dialog.setAttribute("aria-label", "How growing together works");
+  let index = 0;
+  const show = () => {
+    const [title, text] = SHARED_HOW_TO[index];
+    const art = communityElement("div", `shared-howto-art is-${index + 1}`);
+    art.setAttribute("aria-hidden", "true");
+    art.append(communityElement("i"), communityElement("i"), communityElement("i"));
+    const dots = communityElement("div", "shared-howto-dots");
+    SHARED_HOW_TO.forEach((_, dot) => dots.append(communityElement("span", dot === index ? "is-on" : "")));
+    const next = communityButton(index === SHARED_HOW_TO.length - 1 ? "Got it" : "Next", "save-button", () => {
+      if (index === SHARED_HOW_TO.length - 1) dialog.close();
+      else {
+        index += 1;
+        show();
+      }
+    });
+    dialog.replaceChildren(art, communityElement("h3", "", title), communityElement("p", "", text), dots, next);
+    next.focus();
+  };
+  dialog.addEventListener("close", () => dialog.remove());
+  closeOnOutsideTap(dialog, () => dialog.close());
+  document.body.append(dialog);
+  dialog.showModal();
+  show();
+  try {
+    localStorage.setItem("osiris-shared-howto", "1");
+  } catch {
+    // Private mode: it shows again next time, which is fine.
+  }
+};
+const sharedHowToSeen = () => {
+  try {
+    return localStorage.getItem("osiris-shared-howto") === "1";
+  } catch {
+    return true;
+  }
+};
+
+// Everyone you can start a goal with: friends first, then people you
+// follow and people who follow you. Saying yes to the invite makes you
+// friends (lua/osiris/shared_trees.lua).
+const sharedTreePeople = () => {
+  const seen = new Set();
+  const people = [];
+  const add = (person) => {
+    const id = String(person.id);
+    if (seen.has(id)) return;
+    seen.add(id);
+    people.push(person);
+  };
+  (communityState?.friends || []).forEach(add);
+  (communityState?.following || []).filter((person) => person.i_follow === "accepted").forEach(add);
+  (communityState?.followers || []).forEach(add);
+  return people;
 };
 
 const renderTrees = () => {
   communityList.replaceChildren();
-  const friends = communityState?.friends || [];
+  const friends = sharedTreePeople();
   const plantFriend = friends.find((friend) => String(friend.id) === String(communityPlantFor));
   if (plantFriend) communityList.append(communityPlantCard(plantFriend));
 
@@ -852,13 +954,19 @@ const renderTrees = () => {
     seed.classList.add("shared-tree-picture", "is-small");
     drawSharedTree(seed, { title: "", partner_name: plantFriend?.display_name, grown: 0, status: "invited" });
     empty.append(seed, communityElement("p", "", friends.length
-      ? "Pick a friend and a goal. Your network only grows on days you both check in."
-      : "Follow each other to become friends. Then you can grow together."));
+      ? "Pick someone and a goal. It grows on days you both do it."
+      : "Find a friend to grow a goal with. Search for their name above."));
+    if (!friends.length) {
+      empty.append(communityButton("Find a friend", "save-button", () => {
+        communitySearchInput.focus();
+        communitySearchInput.scrollIntoView({ block: "center", behavior: communityReduceMotion() ? "auto" : "smooth" });
+      }));
+    }
     communityList.append(empty);
   }
   if (free.length) {
     const section = communityElement("section", "shared-free");
-    section.append(communityElement("h3", "", communityTrees.length ? "Start another" : "Pick a friend"));
+    section.append(communityElement("h3", "", communityTrees.length ? "Start another" : "Pick someone"));
     for (const friend of free) {
       const row = communityElement("div", "shared-free-row");
       row.append(communityAvatar(friend, "small"), communityElement("span", "", friend.display_name));

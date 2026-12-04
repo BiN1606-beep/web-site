@@ -285,6 +285,15 @@ jq -e '.trees | length == 0' /tmp/out >/dev/null || { cat /tmp/out; fail "remove
 [ "$(cpost $J "{\"action\":\"remove_follower\",\"userId\":\"$B_ID\"}")" = 200 ] || fail "remove follower"
 [ "$(cget $J2 "action=profile&userId=$A_ID")" = 200 ] || fail "profile after removal"
 jq -e '.profile.i_follow == "none"' /tmp/out >/dev/null || { cat /tmp/out; fail "removed follower no longer follows"; }
+# Only A follows B now. A can still invite B, and B saying yes makes them
+# friends. Checking in needs no note.
+[ "$(cpost $J "{\"action\":\"tree_plant\",\"userId\":\"$B_ID\",\"title\":\"Read together\"}")" = 201 ] || { cat /tmp/out; fail "plant with one-way follow"; }
+TREE=$(jq -r .id /tmp/out)
+[ "$(tpost $J2 tree_accept "")" = 200 ] || { cat /tmp/out; fail "accept with one-way follow"; }
+[ "$(cget $J2 action=summary)" = 200 ] && jq -e --argjson a "$A_ID" '[.friends[].id] | index($a) != null' /tmp/out >/dev/null || { cat /tmp/out; fail "accepting a goal makes friends"; }
+[ "$(cpost $J2 "{\"action\":\"tree_water\",\"treeId\":\"$TREE\",\"day\":\"$TODAY\"}")" = 200 ] || { cat /tmp/out; fail "check in without a note"; }
+[ "$(tpost $J tree_water "$(printf 'x%.0s' $(seq 1 201))")" = 400 ] || { cat /tmp/out; fail "too long note"; }
+[ "$(tpost $J tree_remove "")" = 200 ] || fail "remove second tree"
 echo "shared trees ok"
 
 # ---- Network style: saved per account, junk dropped ----

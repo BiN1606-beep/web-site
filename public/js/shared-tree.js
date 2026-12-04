@@ -60,7 +60,8 @@ const SHARED_MAX_STEPS = 90;
 // Days that glow, like the steps you finished this week in your network.
 const SHARED_RECENT_DAYS = 7;
 // How many of the days left to the next stage are drawn as dashed steps.
-const SHARED_LOCKED_STEPS = 5;
+// None: the stage bar under the picture shows how far it is.
+const SHARED_LOCKED_STEPS = 0;
 
 // Each drawing needs its own id for the half green, half gold fill.
 let sharedDrawings = 0;
@@ -77,9 +78,10 @@ const sharedNetworkGraph = (tree) => {
   const friendName = tree.partner_name || "Friend";
   const days = Array.isArray(tree.days) ? tree.days : [];
   const growing = tree.status === "growing";
+  const todayDay = days.find((day) => day.day === tree.today) || {};
   const nodes = [
-    { id: "you", kind: "area", side: "you", label: "You", r: 22, charge: -600, tx: -95, ty: 110 },
-    { id: "friend", kind: "area", side: "friend", label: friendName, r: 22, charge: -600, tx: 95, ty: 110 },
+    { id: "you", kind: "area", side: "you", label: "You", initial: "Y", lit: growing && Boolean(todayDay.me), r: 22, charge: -600, tx: -80, ty: 95 },
+    { id: "friend", kind: "area", side: "friend", label: friendName, initial: friendName.trim().charAt(0).toUpperCase(), lit: growing && Boolean(todayDay.partner), r: 22, charge: -600, tx: 80, ty: 95 },
     { id: "goal", kind: "goal", label: tree.title || "", r: 15, charge: -350, rings: Math.min(Math.floor(grown / 30), 6), tx: 0, ty: 0 },
   ];
   const links = [
@@ -124,8 +126,8 @@ const sharedNetworkGraph = (tree) => {
         status: "current",
         entry: todayEntry.day ? todayEntry : null,
         waiting: tree.waitingSide || null,
-        label: "Today",
-        r: 8,
+        label: tree.waitingSide === "friend" ? "Your turn!" : tree.waitingSide === "you" ? `Waiting for ${friendName}` : "Today",
+        r: 10,
         charge: -120,
       });
       links.push({ source: previous, target: "today", kind: "chain", grown: false, distance: previous === "goal" ? 46 : 30 });
@@ -148,7 +150,28 @@ const sharedNetworkGraph = (tree) => {
     links.push({ source: side, target: id, kind: "skill", distance: 70 });
   });
 
+  sharedRowLayout(nodes);
   return { nodes, links };
+};
+
+// The days sit in rows of seven, one row per week together, snaking up
+// from the goal: left to right, then right to left, and so on. Rows never
+// cross, so the picture stays easy to read however big it gets.
+const SHARED_ROW_DAYS = 7;
+const SHARED_DAY_GAP = 34;
+const SHARED_ROW_GAP = 44;
+const sharedRowLayout = (nodes) => {
+  const chain = nodes.filter((node) => node.kind === "step");
+  chain.forEach((node, index) => {
+    const row = Math.floor(index / SHARED_ROW_DAYS);
+    const column = index % SHARED_ROW_DAYS;
+    const slot = row % 2 ? SHARED_ROW_DAYS - 1 - column : column;
+    node.tx = (slot - (SHARED_ROW_DAYS - 1) / 2) * SHARED_DAY_GAP;
+    node.ty = -48 - row * SHARED_ROW_GAP;
+    node.inRow = true;
+  });
+  const goal = nodes.find((node) => node.kind === "goal");
+  if (goal) goal.inRow = true;
 };
 
 // The colors for each side: you are the accent green, your friend gold.
@@ -254,12 +277,13 @@ const drawSharedTree = (svg, tree, options = {}) => {
     simulation = d3.forceSimulation(nodes)
       .force("link", d3.forceLink(links).id((node) => node.id)
         .distance((link) => link.distance * spread)
-        .strength((link) => Math.min(1, (link.kind === "skill" ? 0.08 : link.kind === "area" ? 0.5 : 0.9) * (0.35 + pull * 1.3))))
-      .force("charge", d3.forceManyBody().strength((node) => node.charge * spread).distanceMax(420))
+        .strength((link) => (link.kind === "chain" ? 0.05
+          : Math.min(1, (link.kind === "skill" ? 0.08 : link.kind === "area" ? 0.5 : 0.9) * (0.35 + pull * 1.3)))))
+      .force("charge", d3.forceManyBody().strength((node) => (node.inRow ? -20 : node.charge) * spread).distanceMax(420))
       .force("collide", d3.forceCollide((node) => node.r + 6))
-      .force("x", d3.forceX((node) => node.tx ?? 0).strength((node) => (node.kind === "area" ? 0.3 : 0.07)))
+      .force("x", d3.forceX((node) => node.tx ?? 0).strength((node) => (node.inRow ? 0.9 : node.kind === "area" ? 0.3 : 0.07)))
       // The people sit below the goal and the days grow up and out above it.
-      .force("y", d3.forceY((node) => node.ty ?? (node.kind === "step" ? -70 * spread : 0)).strength((node) => (node.kind === "area" ? 0.3 : 0.07)))
+      .force("y", d3.forceY((node) => node.ty ?? (node.kind === "step" ? -70 * spread : 0)).strength((node) => (node.inRow ? 0.9 : node.kind === "area" ? 0.3 : 0.07)))
       .alphaDecay(0.03)
       .stop();
     // Settle it before the first picture, then let it breathe a little.
@@ -339,7 +363,8 @@ const drawSharedTree = (svg, tree, options = {}) => {
     let stroke = "none";
     let strokeWidth = 1.8;
     if (node.kind === "area") {
-      fill = "var(--base)";
+      // Lit up once that person checked in today.
+      fill = node.lit ? sideColor : "var(--base)";
       stroke = sideColor;
       strokeWidth = 3;
     } else if (node.kind === "goal") {
@@ -361,14 +386,24 @@ const drawSharedTree = (svg, tree, options = {}) => {
       strokeWidth = 3;
     }
     const core = svgElement("circle", { class: "net-core", r: node.r, fill, stroke, "stroke-width": strokeWidth });
+    if (node.kind === "area" && !node.lit) core.setAttribute("stroke-dasharray", "5 4");
     if (node.status === "locked") core.setAttribute("stroke-dasharray", "2 2");
     if (node.status === "done" && !node.recent && !node.milestone) core.setAttribute("opacity", 0.78);
-    if (node.kind === "goal" || node.recent || node.milestone || node.waiting) core.setAttribute("filter", glowUrl);
+    if (node.kind === "goal" || node.recent || node.milestone || node.waiting || node.lit) core.setAttribute("filter", glowUrl);
     group.append(core);
+    if (node.kind === "area") {
+      const initial = svgElement("text", { class: `shared-initial${node.lit ? " is-lit" : ""}`, x: 0, y: 6, "text-anchor": "middle" });
+      initial.textContent = node.initial || "";
+      group.append(initial);
+    }
     const label = node.label.length > 32 ? `${node.label.slice(0, 30).trimEnd()}…` : node.label;
+    // Names under the people, above the days (the next day sits right
+    // beside each one in its row), beside the goal.
     const text = svgElement("text", node.kind === "area"
       ? { x: 0, y: node.r + 18, "text-anchor": "middle" }
-      : { x: node.r + 6, y: 4 });
+      : node.kind === "step" ? { x: 0, y: -node.r - 7, "text-anchor": "middle" }
+        : { x: node.r + 6, y: 4 });
+    if (node.status === "current") text.classList.add("shared-today-label");
     text.textContent = label;
     const title = svgElement("title");
     title.textContent = sharedNodeDetails(node, friendName).join("\n");
