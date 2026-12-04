@@ -13,7 +13,8 @@
   font-size: clamp(1.6rem, 5vw, 2.2rem);
 }
 
-.community-panel svg:not(.shared-tree-picture) {
+.community-panel svg:not(.shared-tree-picture),
+.shared-home-sheet svg:not(.shared-tree-picture) {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;

@@ -122,28 +122,35 @@ const communityMenu = (label, buttons) => {
 };
 
 // Leaves fly out of an element: the same celebration as finishing a step.
+// A shared network can also be open on the home screen, in a sheet over
+// the big picture (js/shared-home.js). Leaf bursts and toasts go to
+// wherever you are: Community when it is open, otherwise that sheet.
+const communityHost = () => (!communityDialog.open && document.querySelector("#shared-home-sheet:not([hidden])")) || communityDialog;
+
 const communityCelebrate = (anchor, count = 18) => {
   if (communityReduceMotion() || !anchor?.isConnected) return;
-  const dialogBox = communityDialog.getBoundingClientRect();
+  const host = communityHost();
+  const dialogBox = host.getBoundingClientRect();
   const box = anchor.getBoundingClientRect();
   for (let index = 0; index < count; index += 1) {
     const leaf = communityElement("span", "tree-leaf-burst");
     const angle = Math.random() * Math.PI * 2;
     const distance = 50 + Math.random() * 90;
-    leaf.style.left = `${box.left - dialogBox.left + box.width / 2 + communityDialog.scrollLeft}px`;
-    leaf.style.top = `${box.top - dialogBox.top + box.height / 2 + communityDialog.scrollTop}px`;
+    leaf.style.left = `${box.left - dialogBox.left + box.width / 2 + host.scrollLeft}px`;
+    leaf.style.top = `${box.top - dialogBox.top + box.height / 2 + host.scrollTop}px`;
     leaf.style.setProperty("--dx", `${Math.cos(angle) * distance}px`);
     leaf.style.setProperty("--dy", `${Math.sin(angle) * distance - 30}px`);
     leaf.style.setProperty("--turn", `${Math.random() * 360}deg`);
     if (index % 2) leaf.style.background = index % 4 === 1 ? "var(--sun)" : "var(--accent)";
-    communityDialog.append(leaf);
+    host.append(leaf);
     window.setTimeout(() => leaf.remove(), 1100);
   }
 };
 
 // A short message at the bottom of Community, with an optional button.
 const communityToast = (text, actionLabel = "", onAction = null) => {
-  communityDialog.querySelector(".community-toast")?.remove();
+  const host = communityHost();
+  host.querySelector(".community-toast")?.remove();
   const toast = communityElement("div", "community-toast");
   toast.setAttribute("role", "status");
   toast.append(communityElement("span", "", text));
@@ -156,7 +163,7 @@ const communityToast = (text, actionLabel = "", onAction = null) => {
     });
     toast.append(action);
   }
-  communityDialog.append(toast);
+  host.append(toast);
   window.setTimeout(() => toast.remove(), 6000);
 };
 
@@ -798,14 +805,15 @@ const sharedTreeCard = (tree) => {
         });
         await loadCommunityTrees();
         renderTrees();
-        const fresh = communityList.querySelector(`[data-tree-id="${tree.id}"] .shared-tree-picture`);
+        const host = communityHost();
+        const fresh = host.querySelector(`[data-tree-id="${tree.id}"] .shared-tree-picture`);
         // Topaz gems for checking in (public/js/topaz.js), rising from the card.
-        applyTopazFromCommunity(result.topaz, communityList.querySelector(`[data-tree-id="${tree.id}"] .shared-person.is-watered`) || fresh);
+        applyTopazFromCommunity(result.topaz, host.querySelector(`[data-tree-id="${tree.id}"] .shared-person.is-watered`) || fresh);
         if (result.grew) {
           communityCelebrate(fresh, 26);
           communityToast("You both checked in. Your network grew!");
         } else {
-          communityList.querySelector(`[data-tree-id="${tree.id}"] .shared-person.is-watered`)?.classList.add("is-splash");
+          host.querySelector(`[data-tree-id="${tree.id}"] .shared-person.is-watered`)?.classList.add("is-splash");
           communityToast(`Checked in. It grows when ${tree.partner_name} checks in too.`);
         }
       } catch (error) {
@@ -832,6 +840,8 @@ const renderTrees = () => {
   if (plantFriend) communityList.append(communityPlantCard(plantFriend));
 
   communityTrees.forEach((tree) => communityList.append(sharedTreeCard(tree)));
+  // A shared network shown on the home screen redraws too (js/shared-home.js).
+  window.dispatchEvent(new CustomEvent("osiris:shared-trees"));
 
   // Friends you don't have a tree with yet.
   const withTree = new Set(communityTrees.map((tree) => String(tree.partner_id)));
