@@ -4,8 +4,8 @@
 //   Catppuccin flavors, Nord, Gruvbox, Rose Pine, Solarized, Tokyo Night
 //   and Everforest. Every theme has a light and a dark look, so the
 //   sun/moon switch keeps working. The colors live in css/themes.css.
-// - Fonts: one for headings and one for text, all free (Google Fonts,
-//   plus JetBrains Mono Nerd Font and OpenDyslexic from our own server).
+// - Fonts: one for headings and one for text, all free (SIL Open Font
+//   License) and all served from our own server (css/fonts*.css).
 //
 // Every tap shows at once. The choice is saved on your account
 // (POST /api/appearance, lua/osiris/appearance.lua), the same way as
@@ -34,33 +34,34 @@ const APPEARANCE_THEMES = [
   { id: "everforest", name: "Everforest", light: "everforest-light", dark: "everforest-dark" },
 ];
 
-// stack: the CSS font list (with a fallback). google: the family as the
-// Google Fonts address writes it (null = already loaded, or self-hosted).
+// stack: the CSS font list (with a fallback). extra: its files are in
+// css/fonts-extra.css, added only when needed. Every font is served from
+// our own server, never from a font service (IP addresses stay here).
 // headingOnly: playful fonts that are too hard to read in long text.
 // Keep the ids in step with the font lists in lua/osiris/appearance.lua.
 const APPEARANCE_FONTS = [
-  { id: "fraunces", name: "Fraunces", stack: '"Fraunces", Georgia, serif', google: null },
-  { id: "ibm-plex-sans", name: "IBM Plex Sans", stack: '"IBM Plex Sans", system-ui, sans-serif', google: null },
+  { id: "fraunces", name: "Fraunces", stack: '"Fraunces", Georgia, serif' },
+  { id: "ibm-plex-sans", name: "IBM Plex Sans", stack: '"IBM Plex Sans", system-ui, sans-serif' },
   // Made for readers with dyslexia: heavier letter bottoms so b/d/p/q
   // don't flip. Self-hosted (css/themes.css), only downloaded when picked.
   // Third in the row so you see it without scrolling.
-  { id: "opendyslexic", name: "OpenDyslexic (for dyslexia)", short: "For dyslexia", stack: '"OpenDyslexic", "Comic Sans MS", system-ui, sans-serif', google: null },
-  { id: "jetbrains-mono-nerd", name: "JetBrains Mono Nerd Font", short: "JetBrains Mono Nerd", stack: '"JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, monospace', google: null },
-  { id: "inter", name: "Inter", stack: '"Inter", system-ui, sans-serif', google: "Inter:wght@400;500;600;700" },
-  { id: "nunito", name: "Nunito", stack: '"Nunito", system-ui, sans-serif', google: "Nunito:wght@400;600;700" },
-  { id: "lexend", name: "Lexend", stack: '"Lexend", system-ui, sans-serif', google: "Lexend:wght@400;500;600" },
-  { id: "atkinson", name: "Atkinson Hyperlegible", stack: '"Atkinson Hyperlegible", system-ui, sans-serif', google: "Atkinson+Hyperlegible:wght@400;700" },
-  { id: "space-grotesk", name: "Space Grotesk", stack: '"Space Grotesk", system-ui, sans-serif', google: "Space+Grotesk:wght@400;500;600" },
-  { id: "outfit", name: "Outfit", stack: '"Outfit", system-ui, sans-serif', google: "Outfit:wght@400;500;600" },
-  { id: "playfair", name: "Playfair Display", stack: '"Playfair Display", Georgia, serif', google: "Playfair+Display:wght@500;600;700" },
-  { id: "lora", name: "Lora", stack: '"Lora", Georgia, serif', google: "Lora:wght@400;500;600" },
-  { id: "merriweather", name: "Merriweather", stack: '"Merriweather", Georgia, serif', google: "Merriweather:wght@400;700" },
-  { id: "source-serif", name: "Source Serif", stack: '"Source Serif 4", Georgia, serif', google: "Source+Serif+4:opsz,wght@8..60,400;8..60,600" },
-  { id: "fira-code", name: "Fira Code", stack: '"Fira Code", ui-monospace, monospace', google: "Fira+Code:wght@400;500;600" },
-  { id: "space-mono", name: "Space Mono", stack: '"Space Mono", ui-monospace, monospace', google: "Space+Mono:wght@400;700" },
-  { id: "comic-neue", name: "Comic Neue", stack: '"Comic Neue", "Comic Sans MS", cursive', google: "Comic+Neue:wght@400;700" },
-  { id: "caveat", name: "Caveat", stack: '"Caveat", cursive', google: "Caveat:wght@500;700", headingOnly: true },
-  { id: "press-start", name: "Press Start 2P", stack: '"Press Start 2P", ui-monospace, monospace', google: "Press+Start+2P", headingOnly: true },
+  { id: "opendyslexic", name: "OpenDyslexic (for dyslexia)", short: "For dyslexia", stack: '"OpenDyslexic", "Comic Sans MS", system-ui, sans-serif' },
+  { id: "jetbrains-mono-nerd", name: "JetBrains Mono Nerd Font", short: "JetBrains Mono Nerd", stack: '"JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, monospace' },
+  { id: "inter", name: "Inter", stack: '"Inter", system-ui, sans-serif', extra: true },
+  { id: "nunito", name: "Nunito", stack: '"Nunito", system-ui, sans-serif', extra: true },
+  { id: "lexend", name: "Lexend", stack: '"Lexend", system-ui, sans-serif', extra: true },
+  { id: "atkinson", name: "Atkinson Hyperlegible", stack: '"Atkinson Hyperlegible", system-ui, sans-serif', extra: true },
+  { id: "space-grotesk", name: "Space Grotesk", stack: '"Space Grotesk", system-ui, sans-serif', extra: true },
+  { id: "outfit", name: "Outfit", stack: '"Outfit", system-ui, sans-serif', extra: true },
+  { id: "playfair", name: "Playfair Display", stack: '"Playfair Display", Georgia, serif', extra: true },
+  { id: "lora", name: "Lora", stack: '"Lora", Georgia, serif', extra: true },
+  { id: "merriweather", name: "Merriweather", stack: '"Merriweather", Georgia, serif', extra: true },
+  { id: "source-serif", name: "Source Serif", stack: '"Source Serif 4", Georgia, serif', extra: true },
+  { id: "fira-code", name: "Fira Code", stack: '"Fira Code", ui-monospace, monospace', extra: true },
+  { id: "space-mono", name: "Space Mono", stack: '"Space Mono", ui-monospace, monospace', extra: true },
+  { id: "comic-neue", name: "Comic Neue", stack: '"Comic Neue", "Comic Sans MS", cursive', extra: true },
+  { id: "caveat", name: "Caveat", stack: '"Caveat", cursive', extra: true, headingOnly: true },
+  { id: "press-start", name: "Press Start 2P", stack: '"Press Start 2P", ui-monospace, monospace', extra: true, headingOnly: true },
 ];
 
 const APPEARANCE_DEFAULTS = { theme: "osiris", heading_font: "fraunces", text_font: "ibm-plex-sans" };
@@ -82,13 +83,11 @@ const cleanAppearance = (saved) => {
   return clean;
 };
 
-// One Google Fonts address for a list of fonts (skipping the ones that
-// are already on the page). Browsers only download a font file once some
-// text actually uses it, so listing a font here costs almost nothing.
-const googleFontsHref = (fonts) => {
-  const families = fonts.filter((font) => font && font.google).map((font) => `family=${font.google}`);
-  return families.length ? `https://fonts.googleapis.com/css2?${families.join("&")}&display=swap` : "";
-};
+// The extra fonts' stylesheet, when any of these fonts needs it.
+// Browsers only download a font file once some text actually uses it,
+// so the stylesheet itself costs almost nothing.
+const EXTRA_FONTS_HREF = "/css/fonts-extra.css";
+const extraFontsHref = (fonts) => (fonts.some((font) => font && font.extra) ? EXTRA_FONTS_HREF : "");
 
 const addFontLink = (href) => {
   if (!href || document.querySelector(`link[href="${href}"]`)) return;
@@ -110,7 +109,7 @@ const refreshAppearanceLook = () => {
   const textFont = findFont(appearance.text_font);
   root.style.setProperty("--font-display", headingFont.stack);
   root.style.setProperty("--font-body", textFont.stack);
-  const fontsHref = googleFontsHref([headingFont, textFont]);
+  const fontsHref = extraFontsHref([headingFont, textFont]);
   addFontLink(fontsHref);
   try {
     localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({
@@ -271,7 +270,7 @@ const showAppearanceChoices = () => {
 // when you scroll near the tiles. Fetching them as soon as Settings opened
 // made the page lay itself out again each time one of the 16 fonts
 // arrived, right while the sheet slid in, so it stuttered on phones.
-const loadAllFontPreviews = () => addFontLink(googleFontsHref(APPEARANCE_FONTS));
+const loadAllFontPreviews = () => addFontLink(EXTRA_FONTS_HREF);
 const fontRows = [headingFontRow, textFontRow].filter(Boolean);
 if (fontRows.length) {
   const nearFontRows = new IntersectionObserver((entries) => {

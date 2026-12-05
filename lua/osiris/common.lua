@@ -112,6 +112,9 @@ local function current_user()
         JOIN public.auth_users AS users ON users.id = sessions.user_id
         WHERE sessions.token_hash = encode(digest($1, 'sha256'), 'hex')
           AND sessions.expires_at > now()
+          -- An account closed for breaking the community rules
+          -- (lua/osiris/moderation.lua) can't do anything any more.
+          AND users.banned_at IS NULL
     ]], token)
     if not rows then
         return nil, true

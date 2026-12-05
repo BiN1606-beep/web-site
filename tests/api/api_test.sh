@@ -29,7 +29,7 @@ done
 echo "public pages ok"
 
 # Password rules for new accounts: 8 to 50 characters and at least one number.
-signup() { curl -sS -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d "{\"email\":\"$1\",\"password\":\"$2\"}"; }
+signup() { curl -sS -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d "{\"email\":\"$1\",\"password\":\"$2\",\"birthYear\":2000,\"birthMonth\":1,\"acceptTerms\":true}"; }
 [ "$(signup short@test.se abcdef1)" = 400 ] || fail "7 characters should be refused"
 [ "$(signup nonum@test.se abcdefgh)" = 400 ] || fail "a password without a number should be refused"
 [ "$(signup long@test.se "$(printf 'a%.0s' $(seq 50))1")" = 400 ] || fail "51 characters should be refused"
@@ -46,7 +46,9 @@ echo "password rules ok"
 # A brand-new account starts the goal interview: the first question must be
 # saved and sent back (an empty "[]" history once failed to match here).
 NJ=/tmp/newjar
-curl -sS -c $NJ -o /dev/null -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"first@test.se","password":"firstgoal123"}'
+curl -sS -c $NJ -o /dev/null -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"first@test.se","password":"firstgoal123","birthYear":2000,"birthMonth":1,"acceptTerms":true}'
+# These tests use the AI coach, which needs the user's OK (lua/osiris/consent.lua).
+psql -q -c "UPDATE auth_users SET ai_consent_at = now() WHERE ai_consent_at IS NULL"
 code=$(curl -sS -b $NJ -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/progress-tree -d '{"action":"begin"}')
 [ "$code" = 200 ] || { cat /tmp/out; fail "begin $code"; }
 jq -e '(.tree.conversation | length) == 1 and (.tree.conversation[0].choices | length) == 6' /tmp/out >/dev/null || { cat /tmp/out; fail "first interview question missing for a new account"; }
@@ -54,7 +56,9 @@ jq -e '(.tree.conversation | length) == 1 and (.tree.conversation[0].choices | l
 psql -q -c "DELETE FROM user_progress_trees WHERE user_id = (SELECT id FROM auth_users WHERE email='first@test.se')"
 echo "first goal interview ok"
 
-code=$(curl -sS -c $J -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"t@test.se","password":"averylongpassword1"}')
+code=$(curl -sS -c $J -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"t@test.se","password":"averylongpassword1","birthYear":2000,"birthMonth":1,"acceptTerms":true}')
+# These tests use the AI coach, which needs the user's OK (lua/osiris/consent.lua).
+psql -q -c "UPDATE auth_users SET ai_consent_at = now() WHERE ai_consent_at IS NULL"
 [ "$code" = 201 ] || { cat /tmp/out; fail "signup $code"; }
 psql -q -v ON_ERROR_STOP=1 -c "INSERT INTO user_progress_trees (user_id, tree_data, completed_count, is_active) SELECT id, '{\"goal\":\"G\",\"area\":\"Health\",\"summary\":\"s\",\"steps\":[{\"title\":\"s1\",\"description\":\"d\",\"why\":\"w\"},{\"title\":\"s2\",\"description\":\"d\",\"why\":\"w\",\"how\":[\"a\",\"b\"]},{\"title\":\"s3\",\"description\":\"d\",\"why\":\"w\"}]}', 0, true FROM auth_users WHERE email='t@test.se'"
 
@@ -188,7 +192,9 @@ echo "weekly review ok"
 J2=/tmp/jar2
 cpost() { curl -sS -b "$1" -c "$1" -H 'Content-Type: application/json' -o /tmp/out -w '%{http_code}' -X POST "$B/api/community" -d "$2"; }
 cget() { curl -sS -b "$1" -o /tmp/out -w '%{http_code}' "$B/api/community?$2"; }
-code=$(curl -sS -c $J2 -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"friend@test.se","password":"averylongpassword2"}')
+code=$(curl -sS -c $J2 -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"friend@test.se","password":"averylongpassword2","birthYear":2000,"birthMonth":1,"acceptTerms":true}')
+# These tests use the AI coach, which needs the user's OK (lua/osiris/consent.lua).
+psql -q -c "UPDATE auth_users SET ai_consent_at = now() WHERE ai_consent_at IS NULL"
 [ "$code" = 201 ] || { cat /tmp/out; fail "second signup $code"; }
 A_ID=$(psql -tAc "SELECT id FROM auth_users WHERE email='t@test.se'")
 B_ID=$(psql -tAc "SELECT id FROM auth_users WHERE email='friend@test.se'")
@@ -406,7 +412,9 @@ echo "delete account ok"
 # checked on the server (2-160 characters, no control characters), and a
 # picked answer must still be one of the listed choices.
 J4=/tmp/jar4
-curl -sS -c $J4 -o /dev/null -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"own@test.se","password":"averylongpassword4"}'
+curl -sS -c $J4 -o /dev/null -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"own@test.se","password":"averylongpassword4","birthYear":2000,"birthMonth":1,"acceptTerms":true}'
+# These tests use the AI coach, which needs the user's OK (lua/osiris/consent.lua).
+psql -q -c "UPDATE auth_users SET ai_consent_at = now() WHERE ai_consent_at IS NULL"
 own() { curl -sS -b $J4 -c $J4 -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST "$B/api/progress-tree" -d "$1"; }
 [ "$(own '{"action":"start_new"}')" = 200 ] || { cat /tmp/out; fail "start interview"; }
 [ "$(own '{"action":"interview_answer","choice":"Run a marathon"}')" = 400 ] || fail "unlisted answer without custom accepted"
@@ -424,7 +432,9 @@ echo "own interview answers ok"
 # Proof it's done (lua/osiris/step_proof.lua): the way picked in Settings
 # is checked on the server. A fresh account with a 3-step goal.
 J5=/tmp/jar5
-curl -sS -c $J5 -o /dev/null -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"proof@test.se","password":"averylongpassword5"}'
+curl -sS -c $J5 -o /dev/null -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"proof@test.se","password":"averylongpassword5","birthYear":2000,"birthMonth":1,"acceptTerms":true}'
+# These tests use the AI coach, which needs the user's OK (lua/osiris/consent.lua).
+psql -q -c "UPDATE auth_users SET ai_consent_at = now() WHERE ai_consent_at IS NULL"
 pf() { curl -sS -b $J5 -c $J5 -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST "$B/api/progress-tree" -d "$1"; }
 psql -q -v ON_ERROR_STOP=1 -c "INSERT INTO user_progress_trees (user_id, tree_data, completed_count, is_active) SELECT id, '{\"goal\":\"G\",\"area\":\"Health\",\"summary\":\"s\",\"steps\":[{\"title\":\"s1\",\"description\":\"d\",\"why\":\"w\",\"time\":\"15 min\"},{\"title\":\"s2\",\"description\":\"d\",\"why\":\"w\"},{\"title\":\"s3\",\"description\":\"d\",\"why\":\"w\"},{\"title\":\"s4\",\"description\":\"d\",\"why\":\"w\"}]}', 0, true FROM auth_users WHERE email='proof@test.se'"
 [ "$(curl -sS -b $J5 -o /tmp/out -w '%{http_code}' $B/api/progress-tree)" = 200 ] || fail "proof GET"
@@ -457,5 +467,53 @@ jq -e --arg p "$PHOTO" '.photo == $p' /tmp/out >/dev/null || fail "same photo ba
 [ "$(pf '{"action":"complete","expectedStep":3,"proofMode":"coach","proof":"ok"}')" = 400 ] || { cat /tmp/out; fail "2-character line"; }
 [ "$(pf '{"action":"complete","expectedStep":3,"proofMode":"coach","proof":"yes!!"}')" = 422 ] || { cat /tmp/out; fail "vague line"; }
 echo "proof it's done ok"
+
+# Launch safety (lua/osiris/consent.lua, lua/osiris/moderation.lua).
+for page in /privacy /terms /fonts/fraunces-latin-opsz-normal.woff2 /css/fonts.css; do
+    [ "$(curl -sS -o /dev/null -w '%{http_code}' $B$page)" = 200 ] || fail "$page must load without a session"
+done
+curl -sS -I $B/login | grep -i '^content-security-policy' | grep -q 'googleapis' && fail "no Google Fonts in the CSP"
+# Sign-up needs a birth month/year (13+) and the terms box.
+su() { curl -sS -c /tmp/agejar -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d "$1"; }
+[ "$(su '{"email":"noterms@test.se","password":"averylongpassword1","birthYear":2000,"birthMonth":1}')" = 400 ] || fail "terms box required"
+[ "$(su '{"email":"noage@test.se","password":"averylongpassword1","acceptTerms":true}')" = 400 ] || fail "birth date required"
+YOUNG=$(( $(date -u +%Y) - 12 ))
+[ "$(su "{\"email\":\"young@test.se\",\"password\":\"averylongpassword1\",\"birthYear\":$YOUNG,\"birthMonth\":1,\"acceptTerms\":true}")" = 403 ] || { cat /tmp/out; fail "under 13 refused"; }
+jq -e '.too_young == true' /tmp/out >/dev/null || fail "too_young flag"
+[ "$(psql -tAc "SELECT count(*) FROM auth_users WHERE email='young@test.se'")" = 0 ] || fail "no account for under 13"
+# An account made without the age (like Google sign-up) is asked once.
+psql -q -c "INSERT INTO auth_users (email, password_hash) VALUES ('google@test.se', crypt('averylongpassword1', gen_salt('bf', 4)))"
+GJ=/tmp/gjar
+curl -sS -c $GJ -o /dev/null -H 'Content-Type: application/json' -X POST $B/api/auth/login -d '{"email":"google@test.se","password":"averylongpassword1"}'
+cs() { curl -sS -b $GJ -c $GJ -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/consent -d "$1"; }
+[ "$(curl -sS -b $GJ -o /tmp/out -w '%{http_code}' $B/api/auth/consent)" = 200 ] || fail "consent status"
+jq -e '.needs_age and .needs_terms and (.ai | not)' /tmp/out >/dev/null || { cat /tmp/out; fail "needs age and terms"; }
+[ "$(cs '{"action":"accept","birthYear":2005,"birthMonth":13,"acceptTerms":true}')" = 400 ] || fail "month 13"
+[ "$(cs '{"action":"accept","birthYear":2005,"birthMonth":5,"acceptTerms":true}')" = 200 ] || { cat /tmp/out; fail "accept"; }
+jq -e '(.needs_age | not) and (.needs_terms | not)' /tmp/out >/dev/null || { cat /tmp/out; fail "accepted"; }
+# The AI coach waits for a yes: 403 ai_consent_required, then it goes ahead.
+code=$(curl -sS -b $GJ -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/progress-tree -d '{"action":"chat","message":"hi"}')
+[ "$code" = 403 ] && jq -e '.ai_consent_required == true' /tmp/out >/dev/null || { cat /tmp/out; fail "AI needs consent ($code)"; }
+[ "$(cs '{"action":"ai","allow":true}')" = 200 ] && jq -e '.ai == true' /tmp/out >/dev/null || fail "AI yes"
+code=$(curl -sS -b $GJ -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/progress-tree -d '{"action":"chat","message":"hi"}')
+[ "$code" != 403 ] || { cat /tmp/out; fail "AI allowed after yes"; }
+[ "$(cs '{"action":"ai","allow":false}')" = 200 ] && jq -e '.ai == false' /tmp/out >/dev/null || fail "AI off again"
+# An under-13 answer in the app removes the account.
+psql -q -c "INSERT INTO auth_users (email, password_hash) VALUES ('kid@test.se', crypt('averylongpassword1', gen_salt('bf', 4)))"
+curl -sS -c $GJ -o /dev/null -H 'Content-Type: application/json' -X POST $B/api/auth/login -d '{"email":"kid@test.se","password":"averylongpassword1"}'
+[ "$(cs "{\"action\":\"accept\",\"birthYear\":$YOUNG,\"birthMonth\":1,\"acceptTerms\":true}")" = 403 ] || { cat /tmp/out; fail "kid refused"; }
+[ "$(psql -tAc "SELECT count(*) FROM auth_users WHERE email='kid@test.se'")" = 0 ] || fail "kid account removed"
+# The word filter: bad words in a name or shared note are refused.
+code=$(curl -sS -b $J -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/profile -d '{"displayName":"Big D1ck","bio":"","goals":"","gender":"","profilePicture":""}')
+[ "$code" = 400 ] && jq -e '.blocked_word == true' /tmp/out >/dev/null || { cat /tmp/out; fail "bad name refused ($code)"; }
+code=$(curl -sS -b $J -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/profile -d '{"displayName":"Fanny","bio":"fan vad kul det är att springa","goals":"","gender":"","profilePicture":""}')
+[ "$code" = 200 ] || { cat /tmp/out; fail "ordinary words allowed ($code)"; }
+# A report is handled by closing the account: it can't sign in any more.
+psql -q -c "INSERT INTO user_reports (reporter_id, reported_id, reason) SELECT a.id, b.id, 'mean' FROM auth_users a, auth_users b WHERE a.email='t@test.se' AND b.email='google@test.se'"
+psql -q -c "UPDATE user_reports SET status='resolved', resolved_at=now(), outcome='banned' WHERE reason='mean'; UPDATE auth_users SET banned_at=now() WHERE email='google@test.se'"
+[ "$(curl -sS -b $GJ -o /dev/null -w '%{http_code}' $B/api/auth/me)" = 401 ] || fail "banned session ends"
+code=$(curl -sS -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/login -d '{"email":"google@test.se","password":"averylongpassword1"}')
+[ "$code" = 403 ] || { cat /tmp/out; fail "banned can't sign in ($code)"; }
+echo "launch safety ok"
 
 echo "ALL_API_TESTS_OK"

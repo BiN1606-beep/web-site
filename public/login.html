@@ -17,9 +17,8 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
     <title>Sign in | Osiris</title>
     <!-- Same fonts and colors as the rest of the site (public/css/base.css). -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+    <!-- Fonts come from our own server (css/fonts.css), never from Google. -->
+    <link rel="stylesheet" href="/css/fonts.css">
     <style>
       :root {
         color-scheme: light;
@@ -404,6 +403,60 @@
         }
       }
 
+      /* Birth month + year and the terms box when creating an account. */
+      #signup-extra {
+        display: grid;
+        gap: 0.6rem;
+      }
+
+      #signup-extra[hidden] {
+        display: none;
+      }
+
+      .birth-pickers {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+        gap: 0.6rem;
+      }
+
+      select {
+        min-height: 2.8rem;
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        padding: 0.5rem 0.6rem;
+        color: inherit;
+        background: var(--base);
+        font: inherit;
+      }
+
+      .terms-check {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        font-weight: 400;
+        line-height: 1.45;
+      }
+
+      .terms-check input {
+        flex: none;
+        width: 1.25rem;
+        min-height: 0;
+        height: 1.25rem;
+        margin: 0.1rem 0 0;
+        accent-color: var(--accent);
+      }
+
+      .terms-check.nudge {
+        color: var(--error);
+        animation: rule-shake 0.4s ease;
+      }
+
+      .legal-links {
+        margin: 1rem 0 0;
+        font-size: 0.9rem;
+        text-align: center;
+      }
+
       #status {
         min-height: 1.5em;
         color: var(--error);
@@ -449,6 +502,20 @@
           <li data-rule="number"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="tick-check" d="m6 12.5 4 4 8-9"/><path class="tick-cross" d="m8 8 8 8M16 8l-8 8"/></svg></span><span class="rule-text">A number</span></li>
           <li data-rule="bytes" hidden><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="tick-check" d="m6 12.5 4 4 8-9"/><path class="tick-cross" d="m8 8 8 8M16 8l-8 8"/></svg></span><span class="rule-text">Fewer emoji or special letters</span></li>
         </ul>
+        <!-- Only when creating an account: Osiris is for 13 and up, and the
+             terms and privacy policy are accepted here. The server checks
+             both again (lua/osiris/consent.lua). -->
+        <div class="signup-only" id="signup-extra" hidden>
+          <label for="birth-month">When were you born?</label>
+          <div class="birth-pickers">
+            <select id="birth-month" aria-label="Month you were born"><option value="">Month</option></select>
+            <select id="birth-year" aria-label="Year you were born"><option value="">Year</option></select>
+          </div>
+          <label class="terms-check" for="accept-terms">
+            <input id="accept-terms" type="checkbox">
+            <span>I accept the <a href="/terms" target="_blank">terms</a> and the <a href="/privacy" target="_blank">privacy policy</a></span>
+          </label>
+        </div>
         <label class="remember-me" id="remember-me-label" for="remember-me">
           <input id="remember-me" name="rememberMe" type="checkbox">
           Remember me for 6 months
@@ -462,6 +529,7 @@
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/></svg>Passwords stored scrambled</li>
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 8 8 8"/></svg>Your data is never sold</li>
       </ul>
+      <p class="legal-links"><a href="/privacy">Privacy policy</a> &middot; <a href="/terms">Terms</a></p>
     </main>
     <script src="/js/login.js"></script>
   </body>

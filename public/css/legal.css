@@ -1,0 +1,145 @@
+/* The privacy policy and terms pages (privacy.html, terms.html).
+   Public pages, readable without an account, in the site's colors.
+   Short sections with a big heading each, so they are easy to skim. */
+
+:root {
+  color-scheme: light;
+  --base: #f5f2eb;
+  --surface: #faf8f3;
+  --border: #dcd5c6;
+  --text: #24221d;
+  --muted: #6b655a;
+  --accent: #2f6b4f;
+  --soft: #e5efe7;
+  font-family: "IBM Plex Sans", system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--text);
+  background: var(--base);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --base: #15140f;
+    --surface: #1b1a15;
+    --border: #36322a;
+    --text: #ece6d9;
+    --muted: #a8a091;
+    --accent: #8cc29f;
+    --soft: #1f2a22;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(2.5rem, env(safe-area-inset-bottom));
+  line-height: 1.65;
+}
+
+main {
+  width: min(100%, 44rem);
+  margin: 0 auto;
+}
+
+.legal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  font-weight: 600;
+}
+
+a {
+  color: var(--accent);
+}
+
+h1,
+h2 {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+h1 {
+  margin: 0 0 0.3rem;
+  font-size: clamp(2rem, 7vw, 2.6rem);
+}
+
+h2 {
+  margin: 2.2rem 0 0.5rem;
+  font-size: 1.35rem;
+  scroll-margin-top: 1rem;
+}
+
+.updated {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* The short version at the top. */
+.summary {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--soft);
+}
+
+.summary ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  padding: 0.55rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  font-weight: 600;
+}
+
+/* Tables become cards on narrow phones. */
+@media (max-width: 34rem) {
+  thead {
+    display: none;
+  }
+
+  tr,
+  td {
+    display: block;
+  }
+
+  tr {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 0.15rem 0;
+    border: 0;
+  }
+
+  td:first-child {
+    font-weight: 600;
+  }
+}
+
+footer {
+  margin-top: 3rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}

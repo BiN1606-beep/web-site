@@ -141,6 +141,7 @@ local function handle_plant(user, body)
     if not partner_id or partner_id == tonumber(user.id) or not title then
         return respond(ngx.HTTP_BAD_REQUEST, { error = "Pick a friend and give your tree a name." })
     end
+    if not require("osiris.moderation").refuse_bad_words({ { title, true } }) then return end
     -- You can invite anyone you follow, or who follows you (unless one of
     -- you blocked the other). Saying yes makes you follow each other, so
     -- starting a goal together is also how you become friends.
@@ -255,6 +256,7 @@ local function handle_water(user, tree_id, body)
     if not note and not blank then
         return respond(ngx.HTTP_BAD_REQUEST, { error = "Keep your note to 200 characters." })
     end
+    if not require("osiris.moderation").refuse_bad_words({ { note } }) then return end
     note = note or "Done"
     if not valid_checkin_day(body.day) then
         return respond(ngx.HTTP_BAD_REQUEST, { error = "A valid day is required." })

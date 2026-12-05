@@ -463,6 +463,8 @@ const renderExtrasTab = (snapshot) => snapshot.extras.map((extra) => {
     extra.search ? devSearch(extra.search) : null,
     devPeople(found, extra.search?.action),
     devPeople(listed, extra.search?.action),
+    extra.hint ? devEl("p", { class: "dev-hint", text: extra.hint }) : null,
+    extra.reports?.length ? devReports(extra.reports) : null,
     extra.actions?.length ? devButtons(...extra.actions.map((action) => devButton(action.label, {
       ...action, label: undefined, danger: undefined,
     }, { danger: action.danger === true }))) : null);
@@ -545,6 +547,34 @@ const devPeople = (people, searchAction) => {
         ])));
   }));
 };
+
+// Reports about people (the "Reports" card, lua/osiris/moderation.lua):
+// who was reported and why, with what others can see of them, and three
+// ways to handle it. The terms promise an answer within a few days.
+const devReports = (reports) => devEl("ul", { class: "dev-reports" }, ...reports.map((report) => {
+  const person = report.person || {};
+  const name = person.name || person.username || "?";
+  const face = person.picture
+    ? devEl("img", { class: "dev-report-picture", src: person.picture, alt: `${name}'s picture` })
+    : devEl("span", { class: "dev-person-face", "aria-hidden": "true", text: name.trim().charAt(0).toUpperCase() || "?" });
+  const when = report.created_at
+    ? new Date(report.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+    : "";
+  return devEl("li", { class: "dev-report" },
+    devEl("div", { class: "dev-report-who" },
+      face,
+      devEl("span", { class: "dev-person-words" },
+        devEl("b", { text: name }),
+        devEl("small", { text: [person.username && `@${person.username}`, person.email].filter(Boolean).join(" · ") }))),
+    person.bio ? devEl("p", { class: "dev-report-bio", text: `Bio: ${person.bio}` }) : null,
+    devEl("p", { class: "dev-report-reason", text: `"${report.reason}"` }),
+    devEl("small", { class: "dev-hint", text: `From @${report.reporter || "?"} · ${when}${report.times > 1 ? ` · reported ${report.times} times` : ""}` }),
+    devButtons(
+      devButton("Dismiss", { action: "report_dismiss", report_id: report.id }),
+      devButton("Remove picture, name & bio", { action: "report_clear", report_id: report.id }),
+      devButton("Close account", { action: "report_ban", report_id: report.id }, { danger: true }),
+    ));
+}));
 
 const DEV_TABS = {
   goals: renderGoalsTab,
