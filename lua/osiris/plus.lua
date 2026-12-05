@@ -49,7 +49,13 @@ function M.status(user_id)
                     WHERE user_id = $1 AND (ends_at IS NULL OR ends_at > now())) AS active,
             COALESCE((SELECT messages FROM public.coach_message_usage
                       WHERE user_id = $1 AND day = (now() AT TIME ZONE 'UTC')::date), 0) AS used,
-            EXISTS (SELECT 1 FROM public.plus_wishes WHERE user_id = $1) AS wished
+            EXISTS (SELECT 1 FROM public.plus_wishes WHERE user_id = $1) AS wished,
+            EXISTS (SELECT 1 FROM public.plus_members
+                    WHERE user_id = $1 AND source = 'gift' AND NOT gift_seen
+                      AND (ends_at IS NULL OR ends_at > now())) AS new_gift,
+            (SELECT to_char(ends_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+               FROM public.plus_members WHERE user_id = $1
+               AND (ends_at IS NULL OR ends_at > now())) AS ends_at
     ]], user_id)
     local row = rows and rows[1] or {}
     local active = row.active == true
@@ -57,6 +63,11 @@ function M.status(user_id)
     return {
         active = active,
         wished = row.wished == true,
+        -- Someone gave this account Plus and it hasn't seen the gift
+        -- screen yet (public/js/plus.js shows it once).
+        new_gift = row.new_gift == true or nil,
+        -- When Plus ends; nil means no end date.
+        ends_at = type(row.ends_at) == "string" and row.ends_at or nil,
         max_goals = active and M.PLUS_GOALS or M.FREE_GOALS,
         free_goals = M.FREE_GOALS,
         plus_goals = M.PLUS_GOALS,
@@ -119,6 +130,13 @@ end
 function M.add_wish(user_id)
     return database_query([[
         INSERT INTO public.plus_wishes (user_id) VALUES ($1) ON CONFLICT DO NOTHING
+    ]], user_id) ~= nil
+end
+
+-- The gift screen was shown: don't show it again.
+function M.mark_gift_seen(user_id)
+    return database_query([[
+        UPDATE public.plus_members SET gift_seen = true WHERE user_id = $1
     ]], user_id) ~= nil
 end
 

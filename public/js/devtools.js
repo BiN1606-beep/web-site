@@ -25,6 +25,9 @@ let devSnapshot = null;
 let devTab = "goals";
 let devBusy = false;
 let devToastTimer = null;
+// Search results per search action ("plus_find" -> { query, people }), kept
+// while the panel is open so the list stays after a button is tapped.
+const devFound = new Map();
 
 // ---- Small helpers ----
 
@@ -95,7 +98,8 @@ const runDevAction = async (body, button) => {
   if (devBusy) return;
   devBusy = true;
   button?.classList.add("is-working");
-  devBody.classList.add("is-busy");
+  // A search keeps the panel bright so typing doesn't flicker.
+  if (!body.query) devBody.classList.add("is-busy");
   try {
     let result;
     if (body.via === "progress") {
@@ -112,11 +116,14 @@ const runDevAction = async (body, button) => {
       if (!response.ok) throw new Error(result.error || "That did not work.");
       devSnapshot = result.snapshot;
     }
+    if (result.found) devFound.set(body.action, { query: body.query, people: result.found });
     renderDevTools();
-    showDevToast(result.message || "Done");
-    refreshPageAfterDev(result);
+    if (result.message || !result.found) showDevToast(result.message || "Done");
+    if (!result.found) refreshPageAfterDev(result);
+    return result;
   } catch (error) {
     showDevToast(error.message, true);
+    return null;
   } finally {
     devBusy = false;
     button?.classList.remove("is-working");
@@ -418,12 +425,98 @@ const renderAccountTab = (snapshot) => {
 // Cards that other features add on the server (lua/osiris/devtools.lua,
 // EXTRA_SECTIONS), for example gems: numbers plus buttons, nothing else
 // needed here.
-const renderExtrasTab = (snapshot) => snapshot.extras.map((extra) => devCard(extra.title || "Extra",
-  devStats(...(extra.stats || []).map((stat) => devStat(stat.value, stat.label))),
-  devButtons(...(extra.actions || []).map((action) => devButton(action.label, {
-    ...action, label: undefined, danger: undefined,
-  }, { danger: action.danger === true }))),
-));
+const renderExtrasTab = (snapshot) => snapshot.extras.map((extra) => {
+  // Someone the search found isn't listed a second time below it.
+  const found = extra.search ? devFound.get(extra.search.action)?.people || [] : [];
+  const foundIds = new Set(found.map((person) => person.id));
+  const listed = (extra.people || []).filter((person) => !foundIds.has(person.id));
+  return devCard(extra.title || "Extra",
+    devStats(...(extra.stats || []).map((stat) => devStat(stat.value, stat.label))),
+    extra.search ? devSearch(extra.search) : null,
+    devPeople(found, extra.search?.action),
+    devPeople(listed, extra.search?.action),
+    extra.actions?.length ? devButtons(...extra.actions.map((action) => devButton(action.label, {
+      ...action, label: undefined, danger: undefined,
+    }, { danger: action.danger === true }))) : null);
+});
+
+// A search box for a card that sends { search }: typing waits a moment,
+// then runs search.action with { query } and shows who it found.
+const devSearch = (search) => {
+  const input = devEl("input", {
+    class: "dev-search-input",
+    type: "search",
+    placeholder: search.placeholder || "Search",
+    "aria-label": search.placeholder || "Search",
+    autocomplete: "off",
+    spellcheck: "false",
+    maxlength: "80",
+  });
+  input.value = devFound.get(search.action)?.query || "";
+  let timer = null;
+  const run = () => {
+    if (devBusy) {
+      timer = window.setTimeout(run, 250);
+      return;
+    }
+    const query = input.value.trim();
+    if (!query) {
+      devFound.delete(search.action);
+      renderDevTools();
+      return;
+    }
+    runDevAction({ action: search.action, query }).then(() => {
+      const again = devBody.querySelector(".dev-search-input");
+      if (again) {
+        again.focus();
+        again.setSelectionRange(again.value.length, again.value.length);
+      }
+    });
+  };
+  input.addEventListener("input", () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(run, 350);
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      window.clearTimeout(timer);
+      run();
+    }
+  });
+  return devEl("label", { class: "dev-search" }, devEl("span", { class: "dev-search-icon", "aria-hidden": "true", text: "⌕" }), input);
+};
+
+// "till 5 Jan" or "forever" for someone's Plus.
+const devPlusLength = (endsAt) => (endsAt
+  ? `till ${new Date(endsAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`
+  : "forever");
+
+// People with a Plus pill and Give / Remove buttons (the "Give Plus" card).
+// After a tap, the open search runs again so the pills are up to date.
+const devPeople = (people, searchAction) => {
+  if (!people?.length) return null;
+  const again = async (body, button) => {
+    const result = await runDevAction(body, button);
+    const found = devFound.get(searchAction);
+    if (result && found?.query) runDevAction({ action: searchAction, query: found.query });
+  };
+  return devEl("ul", { class: "dev-people" }, ...people.map((person) => {
+    const name = person.name || person.username || person.email || "?";
+    const has = Boolean(person.plan);
+    return devEl("li", { class: `dev-person${has ? " has-plus" : ""}` },
+      devEl("span", { class: "dev-person-face", "aria-hidden": "true", text: name.trim().charAt(0).toUpperCase() || "?" }),
+      devEl("span", { class: "dev-person-words" },
+        devEl("b", { text: name }),
+        devEl("small", { text: [person.username && `@${person.username}`, person.email].filter(Boolean).join(" · ") })),
+      has ? devEl("span", { class: "dev-plus-pill", text: `Plus ${devPlusLength(person.ends_at)}` }) : null,
+      devButtons(...(has
+        ? [devButton("Remove", (button) => again({ action: "plus_take", user_id: person.id }, button), { danger: true })]
+        : [
+          devButton("1 month", (button) => again({ action: "plus_gift", user_id: person.id, days: 30 }, button)),
+          devButton("Forever", (button) => again({ action: "plus_gift", user_id: person.id }, button), { big: true }),
+        ])));
+  }));
+};
 
 const DEV_TABS = {
   goals: renderGoalsTab,
@@ -475,6 +568,7 @@ const openDebugMenu = async () => {
     }
     try { devTab = localStorage.getItem(DEV_TAB_STORAGE) || "goals"; } catch { devTab = "goals"; }
     if (!DEV_TABS[devTab]) devTab = "goals";
+    devFound.clear();
     renderDevTools();
     openPanel(debugMenuDialog, null);
   })();

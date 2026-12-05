@@ -487,6 +487,9 @@ function M.handle_dev()
         -- Lets an action ask the page to forget something it keeps in the
         -- browser (for example that the Plus ad was shown today).
         result.forget = extra and extra.forget or nil
+        -- Search results an action found (for example people to give
+        -- Plus to), drawn under that card's search box.
+        result.found = extra and extra.found or nil
     end
 
     result.snapshot = load_snapshot(user, today)
