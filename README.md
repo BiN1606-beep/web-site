@@ -227,6 +227,15 @@ only site file that talks to the app; in a browser it does nothing, so the
 website works exactly as before. How to build and run it:
 [app/README.md](app/README.md). Nothing is published to an app store.
 
+## Quick tips for newcomers
+
+Four one-line tips teach the app by pointing at the real buttons: your goal,
+the streak flame, topaz and Together (`public/js/newcomer-tips.js`). Each
+shows once, the first time it makes sense, never on top of a dialog, sheet
+or the "Start here" bubble, and at most two per visit. "Skip tips" turns
+them all off. What has been seen is kept in the browser only. Dev tools >
+Account > Newcomer tips previews or resets them.
+
 ## Daily reminders
 
 Right after someone finishes their first daily step, Osiris asks once "Want a

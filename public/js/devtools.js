@@ -403,6 +403,8 @@ const renderAccountTab = (snapshot) => {
       }, { danger: true }),
     )));
 
+  cards.push(renderNewcomerTipsCard());
+
   cards.push(devCard("Weekly review",
     devEl("p", { class: "dev-flags" }, devFlag(snapshot.reviews.this_week, "done this week")),
     devButtons(devButton("Remove this week's", { action: "clear_week_review" }))));
@@ -420,6 +422,32 @@ const renderAccountTab = (snapshot) => {
     devEl("pre", { text: JSON.stringify(snapshot, null, 2) }));
   cards.push(devCard("More", devButtons(devEl("a", { class: "dev-button", href: "/stats.html", text: "Site stats" })), raw));
   return cards;
+};
+
+// The four quick tips for newcomers (js/newcomer-tips.js). They are kept
+// in this browser only, so this card works without the server. "Show"
+// closes Dev tools and points the tip at its button right away.
+const renderNewcomerTipsCard = () => {
+  const seen = readTipsSeen();
+  const off = tipsTurnedOff();
+  return devCard("Newcomer tips",
+    devEl("p", { class: "dev-flags" },
+      ...NEWCOMER_TIPS.map((tip) => devFlag(seen.includes(tip.id), tip.id)),
+      devFlag(off, "skipped all")),
+    devEl("p", { class: "dev-hint", text: "Each tip shows once, at most two per visit. Show previews one now." }),
+    devButtons(
+      ...NEWCOMER_TIPS.map((tip) => devButton(`Show ${tip.id}`, () => {
+        document.querySelector("#debug-panel")?.close();
+        window.setTimeout(() => {
+          if (!previewNewcomerTip(tip.id)) showDevToast(`The ${tip.id} button isn't on screen right now`, true);
+        }, 350);
+      })),
+      devButton("Show tips again", () => {
+        resetNewcomerTips();
+        showDevToast("Tips will show again");
+        renderDevTools();
+      }),
+    ));
 };
 
 // Cards that other features add on the server (lua/osiris/devtools.lua,

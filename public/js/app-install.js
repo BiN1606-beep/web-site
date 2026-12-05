@@ -111,7 +111,9 @@
   const homePanel = document.querySelector("#progress-tree-page");
   const homeGoalPill = document.querySelector("#home-goal-pill");
   const streakFlame = document.querySelector("#streak-flame");
-  const somethingOpen = () => document.querySelector("dialog[open]") !== null
+  // A newcomer tip (js/newcomer-tips.js) counts too: the chip steps aside
+  // while a tip points at something, and comes back after.
+  const somethingOpen = () => document.querySelector("dialog[open], .newcomer-tip") !== null
     || homeGoalPill?.getAttribute("aria-expanded") === "true"
     || root.classList.contains("show-startup") && document.querySelector("#startup-screen") !== null;
   const firstStepDone = () => streakFlame !== null && !streakFlame.hidden
