@@ -287,6 +287,7 @@ const loadProgressTree = async () => {
       if (!response.ok) throw new Error(result.error || "Could not load your progress tree.");
       useSavedNetworkStyle(result.network_style);
       useSavedAppearance(result.appearance);
+      useSavedProofMode(result.proof_mode);
       renderProgressTree(result.tree);
       autoplayTimelapse();
       setupReminders(result.reminders_key);
@@ -325,6 +326,11 @@ const postProgressTree = async (body) => {
     if (result.plus_required && typeof openPlus === "function") openPlus(result.plus_required);
     const error = new Error(result.error || "Could not update your progress tree.");
     error.retry = response.status === 429 && result.retry === true;
+    error.proofRejected = result.proof_rejected === true || result.proof_required === true;
+    // Proof (js/step-proof.js): the saved way changed on another device,
+    // or how long the timer still has to run.
+    error.proofMode = result.proof_mode;
+    error.waitLeft = result.wait_left;
     throw error;
   }
   renderProgressTree(result.tree);
@@ -524,8 +530,14 @@ const treeActions = document.querySelector(".tree-actions");
 treeCreateButton.addEventListener("click", startProgressTree);
 treeStartNewButton.addEventListener("click", startNewProgressTree);
 
-treeCompleteButton.addEventListener("click", async () => {
-  if (!progressTreeState?.current_step) return;
+// Finishing a step sends the ticked tasks and the proof from the lesson,
+// in the way picked in Settings (js/step-proof.js, lua/osiris/step_proof.lua):
+// proof = { proofMode, proof: "what I did", photo: "data:...", held: true }.
+// When the proof isn't enough the answer is 422 with a friendly nudge as
+// the error, and nothing is saved. Returns the server's answer
+// (coach_reply is the coach's cheer), or throws with error.proofRejected.
+const completeTreeStep = async (proof) => {
+  if (!progressTreeState?.current_step) return null;
   completingTreeStep = true;
   updateTreeChecklist();
   treeStatus.textContent = "Growing your progress tree...";
@@ -537,6 +549,7 @@ treeCompleteButton.addEventListener("click", async () => {
       day: localDay(),
       checkedTasks: [...treeStepTasks.querySelectorAll("input[type='checkbox']:checked")]
         .map((checkbox) => Number(checkbox.value)),
+      ...proof,
     });
     treeStatus.textContent = result.completed
       ? "Step complete. A new branch has grown!"
@@ -545,12 +558,19 @@ treeCompleteButton.addEventListener("click", async () => {
       celebrateStep(treeCompleteButton);
       window.osirisNative?.haptic("success");
     }
+    return result;
   } catch (error) {
     treeStatus.textContent = error.message;
+    throw error;
   } finally {
     completingTreeStep = false;
     updateTreeChecklist();
   }
+};
+
+// The old panel button (kept hidden) opens the lesson, which asks for the line.
+treeCompleteButton.addEventListener("click", () => {
+  if (typeof openLesson === "function") openLesson();
 });
 
 treeStepGuideButton.addEventListener("click", async () => {

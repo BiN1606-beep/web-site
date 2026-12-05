@@ -14,6 +14,7 @@ local network_style = require "osiris.network_style"
 local appearance = require "osiris.appearance"
 local topaz = require "osiris.topaz"
 local plus = require "osiris.plus"
+local step_proof = require "osiris.step_proof"
 
 local respond = common.respond
 local database_query = common.database_query
@@ -49,6 +50,9 @@ local function handle_progress_tree()
             end
             return respond(ngx.HTTP_OK, { enabled = true })
         end
+        if args.action == "step_photo" then
+            return step_proof.load_photo(user, args)
+        end
         local row, load_error = load_progress_tree(user.id)
         if load_error then
             return respond(ngx.HTTP_SERVICE_UNAVAILABLE, { error = "Could not load your progress tree." })
@@ -63,15 +67,24 @@ local function handle_progress_tree()
             -- true only for the accounts in lua/debug_menu_email.txt: shows
             -- the "Dev tools" button in Settings (public/js/devtools.js).
             dev = is_progress_debug_user(user) or nil,
+            -- How finishing a step is proven (lua/osiris/step_proof.lua).
+            proof_mode = step_proof.load_mode(user.id),
         })
     end
     if method ~= "POST" then
         return respond(ngx.HTTP_NOT_ALLOWED, { error = "Only GET and POST are supported." })
     end
 
-    local body = read_json_body(12000)
+    -- Only finishing a step may be bigger: it can carry a proof photo.
+    local body = read_json_body(110000)
     if not body or type(body.action) ~= "string" then
         return respond(ngx.HTTP_BAD_REQUEST, { error = "A progress-tree action is required." })
+    end
+    if body.action ~= "complete" and #(ngx.req.get_body_data() or "") > 12000 then
+        return respond(ngx.HTTP_BAD_REQUEST, { error = "A progress-tree action is required." })
+    end
+    if body.action == "proof_mode" then
+        return step_proof.save_mode(user, body)
     end
     if (body.action == "debug_reset" or body.action == "debug_skip")
         and not is_progress_debug_user(user) then
@@ -308,6 +321,16 @@ local function handle_progress_tree()
         return respond(ngx.HTTP_OK, { tree = progress_tree_payload(skipped[1], user.id), skipped = true })
     end
 
+    -- The lesson's task card opened: start the timer proof's clock.
+    if body.action == "start_step" then
+        local tree = row and decode_json_value(row.tree_data, nil)
+        local step = tree and tree.steps and tree.steps[(tonumber(row.completed_count) or 0) + 1]
+        if not step then
+            return respond(ngx.HTTP_CONFLICT, { error = "There is no step to start." })
+        end
+        return step_proof.start_step(user, row, step, body)
+    end
+
     if body.action == "complete" then
         local expected_step = tonumber(body.expectedStep)
         if not row or not decode_json_value(row.tree_data, nil) then
@@ -329,6 +352,14 @@ local function handle_progress_tree()
                 end
             end
         end
+        -- Proof that the step was really done, in the way the user picked
+        -- in Settings (lua/osiris/step_proof.lua). check answers the
+        -- request itself when the proof isn't good enough.
+        local proof = {}
+        if current_step then
+            proof = step_proof.check(user, row, saved_tree, current_step, body)
+            if not proof then return end
+        end
         local updated = database_query([[
             WITH changed AS (
                 UPDATE public.user_progress_trees
@@ -342,8 +373,9 @@ local function handle_progress_tree()
             -- the new count here, so the finished step's 0-based index is
             -- one less.
             recorded AS (
-                INSERT INTO public.step_completions (goal_id, user_id, step_index)
-                SELECT id, user_id, completed_count - 1 FROM changed
+                INSERT INTO public.step_completions (goal_id, user_id, step_index, proof, proof_photo)
+                -- The proof line and photo ('' = none).
+                SELECT id, user_id, completed_count - 1, NULLIF($3, ''), NULLIF($4, '') FROM changed
                 ON CONFLICT (goal_id, step_index) DO NOTHING
             ),
             activity AS (
@@ -372,7 +404,7 @@ local function handle_progress_tree()
                 RETURNING id
             )
             SELECT id, tree_data, completed_count, conversation, ai_memory FROM changed
-        ]], user.id, expected_step)
+        ]], user.id, expected_step, proof.text or "", proof.photo or "")
         if not updated then
             return respond(ngx.HTTP_SERVICE_UNAVAILABLE, { error = "Could not save your progress." })
         end
@@ -399,7 +431,11 @@ local function handle_progress_tree()
                 ngx.log(ngx.ERR, "Could not save the check-in for a completed step")
             end
         end
-        return respond(ngx.HTTP_OK, { tree = progress_tree_payload(updated[1], user.id), completed = true })
+        return respond(ngx.HTTP_OK, {
+            tree = progress_tree_payload(updated[1], user.id),
+            completed = true,
+            coach_reply = proof.reply,
+        })
     end
 
     -- Undo the last completed step of the focus goal (a click by mistake).

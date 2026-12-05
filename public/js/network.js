@@ -623,6 +623,23 @@ const renderNetworkDetails = () => {
   if (node.completedAt !== null) {
     treeNodeDetails.append(createElement("p", "", `Completed on ${formatCompletedDate(node.completedAt)}.`));
   }
+  if (node.proof || node.hasPhoto) {
+    treeNodeDetails.append(createElement("span", "tree-step-label", "What you did"));
+  }
+  if (node.proof) treeNodeDetails.append(createElement("blockquote", "net-proof", node.proof));
+  if (node.hasPhoto) {
+    // Proof photos are fetched one at a time, only when you look at them.
+    const photo = createElement("img", "net-proof-photo");
+    photo.alt = "Your photo from this step";
+    treeNodeDetails.append(photo);
+    fetch(`/api/progress-tree?action=step_photo&goal=${encodeURIComponent(goal.id)}&step=${node.stepIndex}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((result) => {
+        if (result?.photo?.startsWith("data:image/jpeg")) photo.src = result.photo;
+        else photo.remove();
+      })
+      .catch(() => photo.remove());
+  }
   if (node.skills.length) {
     const chips = createElement("div", "net-chips");
     for (const skill of node.skills) {
@@ -769,6 +786,9 @@ const renderNetwork = (goals = network.goals, sproutId = null, { alpha = null } 
         color,
         skills,
         completedAt: isDone ? completedTime(step) : null,
+        // What you wrote you did when you finished it (only in your own network).
+        proof: isDone && typeof step?.proof === "string" ? step.proof : "",
+        hasPhoto: isDone && step?.has_photo === true,
         recent: isDone && isRecentStep(goal, index),
         // The last step of a finished goal is the "milestone": the moment
         // the goal was reached and the next journey could begin. It is a

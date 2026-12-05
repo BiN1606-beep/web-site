@@ -47,6 +47,7 @@
     <link rel="stylesheet" href="/css/appearance.css">
     <link rel="stylesheet" href="/css/tabs.css">
     <link rel="stylesheet" href="/css/lesson.css">
+    <link rel="stylesheet" href="/css/step-proof.css">
     <link rel="stylesheet" href="/css/reminder-ask.css">
     <link rel="stylesheet" href="/css/plus.css">
     <link rel="stylesheet" href="/css/charts.css">
@@ -507,6 +508,13 @@
             <span class="appearance-status" id="appearance-status" role="status" aria-live="polite"></span>
           </div>
         </section>
+        <!-- How you show a step is really done (js/step-proof.js). -->
+        <section class="settings-section" aria-labelledby="proof-title">
+          <h2 id="proof-title">Proof it's done</h2>
+          <p class="section-help">How you show a step is really done before it counts.</p>
+          <div class="proof-grid" id="proof-grid" role="radiogroup" aria-label="Proof it's done"></div>
+          <p class="proof-status" id="proof-status" role="status" aria-live="polite"></p>
+        </section>
         <!-- Free or Plus, and a button to the Plus screen (js/plus.js). -->
         <section class="settings-section plus-settings" aria-labelledby="plus-settings-title">
           <h2 id="plus-settings-title">Osiris Plus</h2>
@@ -826,6 +834,7 @@
     <script src="/js/topaz.js"></script>
     <script src="/js/goals.js"></script>
     <script src="/js/plus.js"></script>
+    <script src="/js/step-proof.js"></script>
     <script src="/js/lesson.js"></script>
     <script src="/js/goal-born.js"></script>
     <script src="/js/evolve.js"></script>
