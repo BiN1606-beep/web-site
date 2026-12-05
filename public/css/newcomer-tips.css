@@ -1,0 +1,152 @@
+/* Quick tips for newcomers (js/newcomer-tips.js): a glowing ring around
+   the real button and a small bubble with one line, "Skip tips" and
+   "Got it". Both float above the page but under any dialog. */
+.newcomer-tip-ring {
+  position: fixed;
+  z-index: 70;
+  border: 2.5px solid var(--sun, #c98a1b);
+  pointer-events: none;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--sun, #c98a1b) 55%, transparent);
+  animation:
+    newcomer-ring-in 380ms cubic-bezier(0.2, 1.6, 0.4, 1) both,
+    newcomer-ring-pulse 1.6s ease-out 400ms infinite;
+}
+
+.newcomer-tip {
+  --arrow-x: 50%;
+  position: fixed;
+  z-index: 71;
+  width: min(17.5rem, calc(100vw - 20px));
+  padding: 0.85rem 0.95rem 0.7rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 1.1rem;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 14px 34px var(--shadow), 0 0 0 3px color-mix(in srgb, var(--sun, #c98a1b) 22%, transparent);
+  transform-origin: var(--arrow-x) 100%;
+  animation: newcomer-tip-in 420ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.newcomer-tip.is-below {
+  transform-origin: var(--arrow-x) 0%;
+}
+
+/* The little arrow that points at the button. */
+.newcomer-tip::after {
+  content: "";
+  position: absolute;
+  left: var(--arrow-x);
+  bottom: -7px;
+  width: 13px;
+  height: 13px;
+  border-right: 1px solid var(--panel-border);
+  border-bottom: 1px solid var(--panel-border);
+  background: var(--panel);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.newcomer-tip.is-below::after {
+  top: -7px;
+  bottom: auto;
+  transform: translateX(-50%) rotate(225deg);
+}
+
+.newcomer-tip-text {
+  margin: 0 0 0.6rem;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.newcomer-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* One dot per tip: the one you're on, the ones you've seen. */
+.newcomer-tip-dots {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.newcomer-tip-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--muted) 35%, transparent);
+  transition: width 200ms ease;
+}
+
+.newcomer-tip-dots i.is-done {
+  background: var(--accent);
+}
+
+.newcomer-tip-dots i.is-now {
+  width: 18px;
+  border-radius: 4px;
+  background: var(--sun, #c98a1b);
+}
+
+.newcomer-tip-skip {
+  padding: 0.35rem 0.4rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.newcomer-tip-ok {
+  padding: 0.45rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--button-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 60%, #000);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.newcomer-tip-ok:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 60%, #000);
+}
+
+.newcomer-tip.is-leaving,
+.newcomer-tip-ring.is-leaving {
+  animation: newcomer-tip-out 240ms ease-in both;
+}
+
+@keyframes newcomer-tip-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes newcomer-tip-out {
+  to { opacity: 0; transform: scale(0.85); }
+}
+
+@keyframes newcomer-ring-in {
+  from { opacity: 0; transform: scale(1.5); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes newcomer-ring-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sun, #c98a1b) 55%, transparent); }
+  80%, 100% { box-shadow: 0 0 0 14px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .newcomer-tip,
+  .newcomer-tip-ring,
+  .newcomer-tip.is-leaving,
+  .newcomer-tip-ring.is-leaving {
+    animation: none;
+  }
+}
