@@ -92,7 +92,9 @@ plusDialog.className = "plus-dialog";
 plusDialog.setAttribute("aria-labelledby", "plus-title");
 document.body.append(plusDialog);
 
-const renderPlusDialog = (highlight) => {
+// `gift` = true draws the one-time "You got Plus!" screen for someone the
+// owner gave Plus to (dev tools, lua/osiris/plus_dev.lua).
+const renderPlusDialog = (highlight, gift = false) => {
   const active = Boolean(plusState?.active);
   const close = plusEl("button", "plus-close", "×");
   close.type = "button";
@@ -100,9 +102,14 @@ const renderPlusDialog = (highlight) => {
   close.addEventListener("click", () => closePlusDialog());
 
   const emblem = plusSvg(PLUS_EMBLEM, "plus-emblem");
-  const title = plusEl("h2", "plus-title", active ? "You have Plus" : "Osiris Plus");
+  const title = plusEl("h2", "plus-title", gift ? "A gift for you!" : active ? "You have Plus" : "Osiris Plus");
   title.id = "plus-title";
-  const lead = plusEl("p", "plus-lead", active ? "Everything is unlocked. Keep growing." : "Grow further, faster.");
+  const until = plusState?.ends_at
+    ? ` until ${new Date(plusState.ends_at).toLocaleDateString(undefined, { day: "numeric", month: "long" })}`
+    : "";
+  const lead = plusEl("p", "plus-lead", gift
+    ? `You got Osiris Plus${until || " forever"}. Everything is unlocked.`
+    : active ? `Everything is unlocked${until}. Keep growing.` : "Grow further, faster.");
 
   const list = plusEl("ul", "plus-features");
   PLUS_FEATURES.forEach((feature, index) => {
@@ -118,7 +125,7 @@ const renderPlusDialog = (highlight) => {
 
   const parts = [close, emblem, title, lead, list];
   if (active) {
-    const done = plusEl("button", "save-button game-button plus-cta", "Keep growing");
+    const done = plusEl("button", "save-button game-button plus-cta", gift ? "Let's grow" : "Keep growing");
     done.type = "button";
     done.addEventListener("click", () => closePlusDialog());
     parts.push(done);
@@ -160,14 +167,26 @@ const renderPlusDialog = (highlight) => {
       "Check-ins, streaks, orbs, friends and your network stay free.");
     parts.push(price, wish, status, free);
   }
+  if (gift) {
+    // A burst of gold sparks behind the emblem.
+    const sparks = plusEl("span", "plus-gift-sparks");
+    sparks.setAttribute("aria-hidden", "true");
+    for (let index = 0; index < 12; index += 1) {
+      const spark = plusEl("i");
+      spark.style.setProperty("--a", `${index * 30}deg`);
+      sparks.append(spark);
+    }
+    parts.splice(1, 0, sparks);
+  }
   plusDialog.replaceChildren(...parts);
   plusDialog.classList.toggle("is-active", active);
+  plusDialog.classList.toggle("is-gift", gift);
 };
 
 // Opens the Plus screen. `feature` ("goals", "evolve", ...) is the lock that
 // was tapped; that row pulses so you see why the screen opened.
-const openPlus = (feature = null) => {
-  renderPlusDialog(feature);
+const openPlus = (feature = null, gift = false) => {
+  renderPlusDialog(feature, gift);
   plusDialog.classList.remove("is-closing");
   if (!plusDialog.open) plusDialog.showModal();
   plusDialog.querySelector(".plus-cta")?.focus();
@@ -288,6 +307,31 @@ const renderPlus = (tree) => {
   renderPlusLocks();
   renderPlusCoachMeter();
   renderPlusSettings();
+  if (plusState.active && plusState.new_gift) showPlusGiftWhenClear();
+};
+
+// ---- "A gift for you!" (Plus given by the owner) ----
+//
+// Shown once, when nothing else is on screen (the startup logo, the intro,
+// a lesson or another dialog), then the server remembers it was seen.
+
+let plusGiftShown = false;
+const showPlusGiftWhenClear = () => {
+  if (plusGiftShown) return;
+  const busy = document.querySelector("#startup-screen, dialog[open]");
+  if (busy) {
+    window.setTimeout(showPlusGiftWhenClear, 1200);
+    return;
+  }
+  plusGiftShown = true;
+  openPlus(null, true);
+  plusDialog.addEventListener("close", () => {
+    fetch("/api/progress-tree", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "plus_gift_seen" }),
+    }).catch(() => { /* it shows again next time, that's fine */ });
+  }, { once: true });
 };
 
 // ---- The ad screen after the daily task (free accounts only) ----

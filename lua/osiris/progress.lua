@@ -486,6 +486,13 @@ local function handle_progress_tree()
         end
         return respond(ngx.HTTP_OK, { plus = plus.status(user.id) })
     end
+    -- The one-time "You got Osiris Plus!" screen was closed.
+    if body.action == "plus_gift_seen" then
+        if not plus.mark_gift_seen(user.id) then
+            return respond(ngx.HTTP_SERVICE_UNAVAILABLE, { error = "Could not save that. Try again." })
+        end
+        return respond(ngx.HTTP_OK, { plus = plus.status(user.id) })
+    end
     if body.action == "weekly_review" then
         return coach.weekly_review(user, row, body)
     end

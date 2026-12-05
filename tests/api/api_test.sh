@@ -333,6 +333,7 @@ echo "appearance ok"
 [ "$(curl -sS -o /dev/null -w '%{http_code}' $B/api/dev)" = 401 ] || fail "dev tools signed out"
 [ "$(curl -sS -b $J -o /dev/null -w '%{http_code}' $B/api/dev)" = 403 ] || fail "dev tools snapshot for a normal account"
 [ "$(curl -sS -b $J -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/dev -d '{"action":"clear_checkins"}')" = 403 ] || fail "dev action for a normal account"
+[ "$(curl -sS -b $J -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/dev -d '{"action":"plus_gift","user_id":1}')" = 403 ] || fail "only the owner can give Plus"
 curl -sS -b $J $B/api/progress-tree | jq -e '.dev == null' >/dev/null || fail "dev flag for a normal account"
 echo "dev tools locked for normal accounts ok"
 
