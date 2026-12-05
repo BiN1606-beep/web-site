@@ -70,8 +70,16 @@ echo "GET tree ok"
 jq -e --arg d "$TODAY" '.tree.checkins[0] == {"day":$d,"note":"ran 2 km"}' /tmp/out >/dev/null || { cat /tmp/out; fail "checkin saved"; }
 echo "checkin ok"
 
-[ "$(post "{\"action\":\"complete\",\"expectedStep\":0,\"day\":\"$TODAY\"}")" = 200 ] || { cat /tmp/out; fail complete; }
+# "What did you do?": a step needs a line about what was done. A missing
+# or vague line is turned away before the AI is asked; here the AI isn't
+# configured, so any real line passes (the coach never blocks on an outage).
+[ "$(post "{\"action\":\"complete\",\"expectedStep\":0,\"day\":\"$TODAY\"}")" = 400 ] || { cat /tmp/out; fail "complete without proof"; }
+jq -e '.proof_required == true' /tmp/out >/dev/null || { cat /tmp/out; fail "proof_required"; }
+[ "$(post "{\"action\":\"complete\",\"expectedStep\":0,\"day\":\"$TODAY\",\"proof\":\"Done!\"}")" = 422 ] || { cat /tmp/out; fail "vague proof accepted"; }
+jq -e '.proof_rejected == true and (.error | length > 0)' /tmp/out >/dev/null || { cat /tmp/out; fail "proof_rejected"; }
+[ "$(post "{\"action\":\"complete\",\"expectedStep\":0,\"day\":\"$TODAY\",\"proof\":\"  ran  around the park \"}")" = 200 ] || { cat /tmp/out; fail complete; }
 jq -e '.tree.completed_count == 1 and (.tree.completed[0].completed_at | test("Z$")) and .tree.checkins[0].note == "ran 2 km"' /tmp/out >/dev/null || { cat /tmp/out; fail "complete payload"; }
+jq -e '.tree.completed[0].proof == "ran around the park" and .tree.goals[0].completed[0].proof == "ran around the park"' /tmp/out >/dev/null || { cat /tmp/out; fail "proof saved"; }
 echo "complete ok (date saved, own check-in kept)"
 
 [ "$(post '{"action":"step_guide","expectedStep":1}')" = 200 ] || { cat /tmp/out; fail "guide cached"; }
@@ -204,7 +212,7 @@ jq -e '.i_follow == "accepted" and .friends == true' /tmp/out >/dev/null || { ca
 jq -e --argjson b "$B_ID" '(.friends | length == 1) and .friends[0].id == $b and .friends[0].follows_me == true and .friends[0].i_follow == "accepted"' /tmp/out >/dev/null || { cat /tmp/out; fail "friends list"; }
 echo "privacy, follow request, accept, follow back ok"
 
-[ "$(post "{\"action\":\"complete\",\"expectedStep\":0,\"day\":\"$TODAY\"}")" = 200 ] || { cat /tmp/out; fail "complete for feed"; }
+[ "$(post "{\"action\":\"complete\",\"expectedStep\":0,\"day\":\"$TODAY\",\"proof\":\"walked to the shop\"}")" = 200 ] || { cat /tmp/out; fail "complete for feed"; }
 [ "$(cget $J2 action=feed)" = 200 ] || { cat /tmp/out; fail feed; }
 ACTIVITY=$(jq -r '[.activities[] | select(.activity_type == "milestone_completed")][0].id' /tmp/out)
 [ -n "$ACTIVITY" ] && [ "$ACTIVITY" != null ] || { cat /tmp/out; fail "milestone in feed"; }
@@ -218,6 +226,7 @@ jq -e '.profile.progress.completed_count == 1' /tmp/out >/dev/null || { cat /tmp
 jq -e '.profile.network.goals | length == 1' /tmp/out >/dev/null || { cat /tmp/out; fail "friend network goals"; }
 jq -e '.profile.network.goals[0].goal == "G" and (.profile.network.goals[0].completed | length == 1)' /tmp/out >/dev/null || { cat /tmp/out; fail "friend network content"; }
 jq -e '(.profile.network.checkin_days | length >= 1) and (.profile.network | tostring | contains("ran 2 km") | not)' /tmp/out >/dev/null || { cat /tmp/out; fail "friend check-in days without notes"; }
+jq -e '.profile.network | tostring | contains("walked to the shop") | not' /tmp/out >/dev/null || { cat /tmp/out; fail "friend sees what-I-did line"; }
 [ "$(cpost $J '{"action":"privacy","settings":{"profile_visibility":"public","show_goals":false,"show_progress":true,"show_activity":true,"allow_friend_requests":true,"show_in_search":true}}')" = 200 ] || fail "privacy without goals"
 [ "$(cget $J2 "action=profile&userId=$A_ID")" = 200 ] || fail "profile without goals"
 jq -e '.profile.network.goals[0].goal == "Goal 1"' /tmp/out >/dev/null || { cat /tmp/out; fail "goal name hidden"; }
@@ -411,5 +420,42 @@ own() { curl -sS -b $J4 -c $J4 -o /tmp/out -w '%{http_code}' -H 'Content-Type: a
 own '{"action":"interview_answer","choice":"  Run my first\n10 km race  ","custom":true}' >/dev/null || true
 ! grep -q 'Write your answer\|not one of the available' /tmp/out || { cat /tmp/out; fail "valid own answer refused"; }
 echo "own interview answers ok"
+
+# Proof it's done (lua/osiris/step_proof.lua): the way picked in Settings
+# is checked on the server. A fresh account with a 3-step goal.
+J5=/tmp/jar5
+curl -sS -c $J5 -o /dev/null -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"proof@test.se","password":"averylongpassword5"}'
+pf() { curl -sS -b $J5 -c $J5 -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST "$B/api/progress-tree" -d "$1"; }
+psql -q -v ON_ERROR_STOP=1 -c "INSERT INTO user_progress_trees (user_id, tree_data, completed_count, is_active) SELECT id, '{\"goal\":\"G\",\"area\":\"Health\",\"summary\":\"s\",\"steps\":[{\"title\":\"s1\",\"description\":\"d\",\"why\":\"w\",\"time\":\"15 min\"},{\"title\":\"s2\",\"description\":\"d\",\"why\":\"w\"},{\"title\":\"s3\",\"description\":\"d\",\"why\":\"w\"},{\"title\":\"s4\",\"description\":\"d\",\"why\":\"w\"}]}', 0, true FROM auth_users WHERE email='proof@test.se'"
+[ "$(curl -sS -b $J5 -o /tmp/out -w '%{http_code}' $B/api/progress-tree)" = 200 ] || fail "proof GET"
+jq -e '.proof_mode == "coach"' /tmp/out >/dev/null || { cat /tmp/out; fail "coach is the default"; }
+[ "$(pf '{"action":"proof_mode","mode":"lazy"}')" = 400 ] || fail "unknown proof mode accepted"
+[ "$(pf '{"action":"proof_mode","mode":"timer"}')" = 200 ] || { cat /tmp/out; fail "pick timer"; }
+[ "$(pf '{"action":"complete","expectedStep":0,"proofMode":"coach","proof":"walked 2 km"}')" = 409 ] || { cat /tmp/out; fail "stale proof mode"; }
+jq -e '.proof_mode == "timer"' /tmp/out >/dev/null || { cat /tmp/out; fail "stale mode answer"; }
+[ "$(pf '{"action":"complete","expectedStep":0,"proofMode":"timer"}')" = 422 ] || { cat /tmp/out; fail "timer without start"; }
+[ "$(pf '{"action":"start_step","expectedStep":0}')" = 200 ] || { cat /tmp/out; fail "start step"; }
+jq -e '.wait_total == 600 and .wait_left > 590' /tmp/out >/dev/null || { cat /tmp/out; fail "15 min step waits 10 min"; }
+[ "$(pf '{"action":"start_step","expectedStep":0}')" = 200 ] || fail "start again"
+[ "$(pf '{"action":"complete","expectedStep":0,"proofMode":"timer"}')" = 422 ] || { cat /tmp/out; fail "timer still running"; }
+jq -e '.proof_rejected == true and .wait_left > 0' /tmp/out >/dev/null || { cat /tmp/out; fail "timer answer"; }
+psql -q -c "UPDATE step_starts SET started_at = now() - interval '11 minutes'"
+[ "$(pf '{"action":"complete","expectedStep":0,"proofMode":"timer"}')" = 200 ] || { cat /tmp/out; fail "timer done"; }
+[ "$(pf '{"action":"proof_mode","mode":"hold"}')" = 200 ] || fail "pick hold"
+[ "$(pf '{"action":"complete","expectedStep":1,"proofMode":"hold"}')" = 400 ] || { cat /tmp/out; fail "hold without holding"; }
+[ "$(pf '{"action":"complete","expectedStep":1,"proofMode":"hold","held":true}')" = 200 ] || { cat /tmp/out; fail "hold done"; }
+[ "$(pf '{"action":"proof_mode","mode":"photo"}')" = 200 ] || fail "pick photo"
+[ "$(pf '{"action":"complete","expectedStep":2,"proofMode":"photo","photo":"data:image/png;base64,AAAA"}')" = 400 ] || { cat /tmp/out; fail "not a jpeg"; }
+PHOTO="data:image/jpeg;base64,$(head -c 600 /dev/urandom | base64 | tr -d '\n')"
+[ "$(pf "{\"action\":\"complete\",\"expectedStep\":2,\"proofMode\":\"photo\",\"photo\":\"$PHOTO\"}")" = 200 ] || { cat /tmp/out; fail "photo done"; }
+jq -e '.tree.completed[2].has_photo == true and (.tree.completed[1] | has("has_photo") | not) and (tostring | contains("base64") | not)' /tmp/out >/dev/null || { cat /tmp/out; fail "photo flag without the photo"; }
+GOAL=$(jq -r '.tree.id' /tmp/out)
+[ "$(curl -sS -b $J5 -o /tmp/out -w '%{http_code}' "$B/api/progress-tree?action=step_photo&goal=$GOAL&step=2")" = 200 ] || fail "load photo"
+jq -e --arg p "$PHOTO" '.photo == $p' /tmp/out >/dev/null || fail "same photo back"
+[ "$(curl -sS -b $J4 -o /tmp/out -w '%{http_code}' "$B/api/progress-tree?action=step_photo&goal=$GOAL&step=2")" = 404 ] || fail "someone else's photo"
+[ "$(pf '{"action":"proof_mode","mode":"coach"}')" = 200 ] || fail "pick coach"
+[ "$(pf '{"action":"complete","expectedStep":3,"proofMode":"coach","proof":"ok"}')" = 400 ] || { cat /tmp/out; fail "2-character line"; }
+[ "$(pf '{"action":"complete","expectedStep":3,"proofMode":"coach","proof":"yes!!"}')" = 422 ] || { cat /tmp/out; fail "vague line"; }
+echo "proof it's done ok"
 
 echo "ALL_API_TESTS_OK"

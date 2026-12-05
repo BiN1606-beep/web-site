@@ -76,8 +76,12 @@ const timerMinutes = (text) => {
 const lessonTimers = new Map();
 let lessonTimerTick = null;
 
-// Two cards: the step (with why and how), then the tasks. A step without
-// tasks gets one "do it" card with a timer when the step has a time.
+// Up to three cards: the step (with why and how), the tasks, and the
+// proof that you really did it, in the way picked in Settings
+// (js/step-proof.js): a line for the coach, a hold button or a photo. The
+// timer way has no proof card: the tasks card waits for the time instead.
+// A step without tasks gets one "do it" card with a timer when the step
+// has a time.
 const buildLessonCards = (step) => {
   const how = Array.isArray(step.how) ? step.how : [];
   const cards = [{
@@ -98,9 +102,19 @@ const buildLessonCards = (step) => {
     title: tasks.length ? "" : step.title,
     tasks,
     minutes: tasks.length ? 0 : timerMinutes(step.time),
-    button: "Complete step",
+    button: "I did it",
     secondary: "Not yet",
   });
+  const proofCards = {
+    coach: { label: "Tell your coach", title: "What did you do?", button: "Check it" },
+    hold: { label: "Last step", title: "Did you really do it?", button: "" },
+    photo: { label: "Show it", title: "Snap a photo of what you did", button: "Send" },
+  };
+  if (proofCards[proofMode]) {
+    cards.push({ kind: "proof", mode: proofMode, secondary: "", ...proofCards[proofMode] });
+  } else {
+    cards[1].button = "Finish step";
+  }
   return cards;
 };
 
@@ -166,10 +180,52 @@ const startTimerTick = () => {
 };
 
 // The big button on the tasks card is ready once every task is ticked.
+// Timer proof: when the step may be finished (ms), from the server's
+// start_step answer. null while unknown.
+let lessonUnlockAt = null;
+let lessonUnlockTick = null;
+const timerWaitLeft = () => (proofMode === "timer" && lessonUnlockAt !== null
+  ? Math.max(0, lessonUnlockAt - Date.now()) : 0);
+
+// Tells the server the step started (the first time counts) and learns
+// how long is left. Only for the timer way.
+const startStepClock = async () => {
+  if (proofMode !== "timer" || lessonUnlockAt !== null) return;
+  try {
+    const response = await fetch("/api/progress-tree", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "start_step", expectedStep: lessonStepNumber }),
+    });
+    const result = await readApiResponse(response, "Start step");
+    if (!response.ok) throw new Error(result.error || "Could not start the step.");
+    lessonUnlockAt = Date.now() + result.wait_left * 1000;
+    lessonWaitTotal = result.wait_total * 1000;
+  } catch (error) {
+    lessonCheer.textContent = error.message;
+  }
+  if (!lessonUnlockTick) lessonUnlockTick = setInterval(drawTasksButton, 500);
+  drawTasksButton();
+};
+let lessonWaitTotal = 1;
+
 const drawTasksButton = () => {
   const card = lessonCards[lessonIndex];
   if (card?.kind !== "tasks" || completingTreeStep) return;
   const left = taskCheckboxes().filter((box) => !box.checked).length;
+  const wait = timerWaitLeft();
+  const waitRing = lessonExtra.querySelector(".proof-wait");
+  if (waitRing) {
+    waitRing.hidden = proofMode !== "timer" || (lessonUnlockAt !== null && wait <= 0);
+    waitRing.style.setProperty("--wait", String(lessonUnlockAt === null ? 1 : wait / lessonWaitTotal));
+    waitRing.querySelector("b").textContent = lessonUnlockAt === null ? "..." : formatClock(wait);
+  }
+  if (left === 0 && proofMode === "timer" && (lessonUnlockAt === null || wait > 0)) {
+    lessonNext.disabled = true;
+    lessonNext.textContent = lessonUnlockAt === null ? "Starting..." : `Ready in ${formatClock(wait)}`;
+    return;
+  }
+  if (lessonNext.classList.contains("is-busy")) return;
   lessonNext.disabled = left > 0;
   lessonNext.textContent = left > 0 ? `${left} to go` : card.button;
   lessonBarFill.style.width = `${Math.round(50 + 50 * (1 - left / Math.max(1, card.tasks.length)))}%`;
@@ -228,14 +284,125 @@ const drawTasksExtra = (card) => {
     parts.push(buildTimer(`${lessonStepNumber}:step`, card.minutes, () => cheer()));
     if (lessonTimers.size) startTimerTick();
   }
+  if (proofMode === "timer") {
+    // Timer proof: a small ring that empties until the step can be finished.
+    const wait = lessonEl("div", "proof-wait");
+    wait.append(lessonEl("b", "", "..."), lessonEl("span", "", "until you can finish"));
+    parts.unshift(wait);
+  }
   lessonExtra.replaceChildren(...parts);
   lessonCard.classList.toggle("has-big-timer", !card.tasks.length && card.minutes > 0);
+};
+
+// "What did you do?": a text line, the coach's speech bubble, and the
+// draft kept per step so closing the lesson doesn't lose it.
+const lessonProofDrafts = new Map();
+let lessonProofInput = null;
+let lessonCoachBubble = null;
+
+const PROOF_HINTS = [
+  "Like: walked 15 min by the lake, felt great",
+  "Like: read 10 pages, the part about habits",
+  "Like: did 3 of 4 tasks, skipped the last one",
+  "Like: wrote my plan for the week in my notes",
+];
+
+const coachBubble = () => {
+  const bubble = lessonEl("div", "lesson-coach");
+  bubble.hidden = true;
+  bubble.append(lessonEl("span", "lesson-coach-face"), lessonEl("p", "lesson-coach-text"));
+  return bubble;
+};
+
+// Shows the coach saying something; "thinking" draws three bouncing dots.
+const coachSays = (bubble, text, mood) => {
+  if (!bubble) return;
+  bubble.hidden = false;
+  bubble.dataset.mood = mood || "";
+  const line = bubble.querySelector(".lesson-coach-text");
+  line.replaceChildren();
+  if (mood === "thinking") {
+    for (let index = 0; index < 3; index += 1) line.append(lessonEl("i", "lesson-coach-dot"));
+  } else {
+    line.textContent = text;
+  }
+  bubble.classList.remove("is-popping");
+  void bubble.offsetWidth;
+  bubble.classList.add("is-popping");
+};
+
+const proofReady = () => (lessonProofInput?.value.trim().length || 0) >= 3;
+
+let lessonPhoto = "";
+let lessonHoldButton = null;
+
+const drawProofExtra = (card) => {
+  lessonCoachBubble = coachBubble();
+  if (card.mode === "hold") {
+    lessonHoldButton = buildHoldButton(() => finishLessonStep({ held: true }));
+    lessonExtra.replaceChildren(lessonCoachBubble, lessonHoldButton,
+      lessonEl("p", "proof-hold-hint", "Hold to promise you really did it"));
+    return;
+  }
+  if (card.mode === "photo") {
+    const picker = lessonEl("label", "proof-photo");
+    const file = lessonEl("input");
+    file.type = "file";
+    file.accept = "image/*";
+    file.setAttribute("capture", "environment");
+    const preview = lessonEl("img", "proof-photo-preview");
+    preview.alt = "";
+    preview.hidden = !lessonPhoto;
+    if (lessonPhoto) preview.src = lessonPhoto;
+    const hint = lessonEl("span", "proof-photo-hint", lessonPhoto ? "Tap to retake" : "Tap to open the camera");
+    picker.append(file, preview, hint);
+    picker.classList.toggle("has-photo", Boolean(lessonPhoto));
+    file.addEventListener("change", async () => {
+      const chosen = file.files?.[0];
+      if (!chosen) return;
+      hint.textContent = "Getting it ready...";
+      try {
+        lessonPhoto = await shrinkProofPhoto(chosen);
+        preview.src = lessonPhoto;
+        preview.hidden = false;
+        picker.classList.add("has-photo");
+        hint.textContent = "Tap to retake";
+        window.osirisNative?.haptic("bump");
+        cheer();
+      } catch (error) {
+        hint.textContent = error.message;
+      }
+      file.value = "";
+      if (!lessonNext.classList.contains("is-busy")) lessonNext.disabled = !lessonPhoto;
+    });
+    lessonExtra.replaceChildren(lessonCoachBubble, picker);
+    return;
+  }
+  const input = lessonEl("textarea", "lesson-proof");
+  input.rows = 2;
+  input.maxLength = 160;
+  input.placeholder = PROOF_HINTS[lessonStepNumber % PROOF_HINTS.length];
+  input.setAttribute("aria-label", "What did you do?");
+  input.value = lessonProofDrafts.get(lessonStepNumber) || "";
+  input.addEventListener("input", () => {
+    lessonProofDrafts.set(lessonStepNumber, input.value);
+    if (!lessonNext.classList.contains("is-busy")) lessonNext.disabled = !proofReady();
+  });
+  // Enter sends, like a chat; Shift+Enter is still a new line.
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      if (!lessonNext.disabled) lessonNext.click();
+    }
+  });
+  lessonProofInput = input;
+  lessonExtra.replaceChildren(lessonCoachBubble, input);
 };
 
 const showLessonCard = (index) => {
   lessonIndex = Math.max(0, Math.min(index, lessonCards.length - 1));
   const card = lessonCards[lessonIndex];
-  const progress = card.kind === "intro" ? 15 : card.kind === "tasks" ? 50 : 100;
+  const progress = { intro: 15, tasks: 50, proof: 85 }[card.kind] ?? 100;
   lessonBarFill.style.width = `${progress}%`;
   lessonBar.setAttribute("aria-valuenow", String(progress));
   lessonLabel.textContent = card.label;
@@ -249,9 +416,12 @@ const showLessonCard = (index) => {
   lessonSecondary.hidden = !card.secondary;
   lessonSecondary.disabled = false;
   lessonCard.dataset.kind = card.kind;
+  lessonProofInput = null;
+  lessonHoldButton = null;
   lessonCard.classList.remove("has-big-timer");
   if (card.kind === "intro") drawIntroExtra(card);
   else if (card.kind === "tasks") drawTasksExtra(card);
+  else if (card.kind === "proof") drawProofExtra(card);
   else lessonExtra.replaceChildren();
   // Replay the slide-in animation for every new card.
   lessonCard.classList.remove("is-entering");
@@ -259,8 +429,20 @@ const showLessonCard = (index) => {
   lessonCard.classList.add("is-entering");
   lessonStreak.hidden = card.kind !== "streak";
   lessonCard.classList.toggle("is-streak", card.kind === "streak");
+  lessonNext.classList.remove("is-busy");
   drawTasksButton();
-  lessonNext.focus();
+  lessonNext.hidden = card.kind === "proof" && card.mode === "hold";
+  if (card.kind === "tasks") startStepClock();
+  if (card.kind === "proof" && card.mode === "coach") {
+    lessonNext.disabled = !proofReady();
+    lessonProofInput.focus();
+  } else if (card.kind === "proof" && card.mode === "photo") {
+    lessonNext.disabled = !lessonPhoto;
+  } else if (card.kind === "proof" && card.mode === "hold") {
+    lessonHoldButton.focus();
+  } else {
+    lessonNext.focus();
+  }
 };
 
 const cheer = () => {
@@ -289,18 +471,27 @@ const lessonConfetti = () => {
   }
 };
 
+// Which step the timer clock and photo belong to.
+let lessonClockStep = null;
+
 const openLesson = () => {
   const step = progressTreeState?.current_step;
   if (!step) return;
   lessonFinishedStep = false;
   lessonStepNumber = progressTreeState.completed_count;
   lessonDayWasDone = Boolean(lessonStreakNow?.checkedInToday);
+  if (lessonStepNumber !== lessonClockStep) {
+    lessonUnlockAt = null;
+    lessonPhoto = "";
+    lessonClockStep = lessonStepNumber;
+  }
   lessonCards = buildLessonCards(step);
   lessonCheer.textContent = "";
   // Coming back: jump to the first task that isn't ticked yet.
   const someDone = taskCheckboxes().some((box) => box.checked);
   const timing = [...lessonTimers.keys()].some((key) => key.startsWith(`${lessonStepNumber}:`));
-  const start = someDone || timing ? 1 : 0;
+  const allDone = taskCheckboxes().length > 0 && taskCheckboxes().every((box) => box.checked);
+  const start = allDone && lessonCards.length > 2 ? 2 : someDone || timing || allDone ? 1 : 0;
   if (!lessonDialog.open) lessonDialog.showModal();
   showLessonCard(start);
 };
@@ -310,6 +501,8 @@ const openLesson = () => {
 let lessonFinishedStep = false;
 const closeLesson = () => {
   if (lessonDialog.open) lessonDialog.close();
+  clearInterval(lessonUnlockTick);
+  lessonUnlockTick = null;
   if (lessonFinishedStep) {
     lessonFinishedStep = false;
     window.setTimeout(() => fitProgressNetwork(true), 250);
@@ -343,6 +536,14 @@ const drawLessonStreak = (streak) => {
   }, 450);
 };
 
+// The coach's cheer about what you did, under the done/streak card.
+const showCoachCheer = (reply) => {
+  if (!reply || !lessonDialog.open) return;
+  const bubble = coachBubble();
+  lessonExtra.append(bubble);
+  coachSays(bubble, reply, "happy");
+};
+
 // The step is finished: one last card, then back to the network. The step
 // that does today's daily task gets the streak moment, like Duolingo.
 const showLessonDone = () => {
@@ -374,21 +575,80 @@ const showLessonDone = () => {
   lessonConfetti();
 };
 
+// Sends the step with its proof. The server's answer redraws the tree,
+// which turns the card into the done/streak card (refreshLesson); the
+// coach's cheer follows. When the proof isn't enough, the coach says why
+// on this card and you can try again.
+const finishLessonStep = async (proof) => {
+  const card = lessonCards[lessonIndex];
+  lessonNext.disabled = true;
+  lessonNext.classList.add("is-busy");
+  lessonNext.textContent = card.kind === "proof" && card.mode === "coach" ? "Checking..." : "Growing your network...";
+  if (lessonProofInput) lessonProofInput.disabled = true;
+  lessonCheer.textContent = "";
+  if (card.kind === "proof") coachSays(lessonCoachBubble, "", "thinking");
+  try {
+    const result = await completeTreeStep({ proofMode, ...proof });
+    lessonProofDrafts.delete(lessonStepNumber);
+    lessonPhoto = "";
+    showCoachCheer(result?.coach_reply);
+  } catch (error) {
+    if (lessonCards[lessonIndex] !== card) return;
+    lessonNext.classList.remove("is-busy");
+    lessonNext.textContent = card.button;
+    if (lessonProofInput) lessonProofInput.disabled = false;
+    lessonHoldButton?.osirisReset?.();
+    if (error.proofMode && error.proofMode !== proofMode) {
+      // Changed on another device: use the saved way and start over there.
+      useSavedProofMode(error.proofMode);
+      lessonCards = buildLessonCards(progressTreeState.current_step);
+      showLessonCard(1);
+      lessonCheer.textContent = error.message;
+      return;
+    }
+    if (typeof error.waitLeft === "number") lessonUnlockAt = Date.now() + error.waitLeft * 1000;
+    if (error.proofRejected && card.kind === "proof") {
+      coachSays(lessonCoachBubble, error.message, "curious");
+      const shake = lessonProofInput && card.mode === "coach" ? lessonProofInput : lessonCard;
+      shake.classList.remove("is-shaking");
+      void shake.offsetWidth;
+      shake.classList.add("is-shaking");
+      window.osirisNative?.haptic("bump");
+    } else {
+      if (lessonCoachBubble) lessonCoachBubble.hidden = true;
+      lessonCheer.textContent = error.message;
+    }
+    if (card.kind === "proof" && card.mode === "coach") {
+      lessonNext.disabled = !proofReady();
+      lessonProofInput.focus();
+    } else if (card.kind === "proof" && card.mode === "photo") {
+      lessonNext.disabled = !lessonPhoto;
+    }
+    drawTasksButton();
+  }
+};
+
 lessonNext.addEventListener("click", async () => {
   const card = lessonCards[lessonIndex];
   if (card.kind === "done" || card.kind === "streak") {
     closeLesson();
     return;
   }
-  if (card.kind === "tasks") {
-    if (treeCompleteButton.disabled) {
-      // Shouldn't happen (the button waits for every task), but say why.
-      lessonCheer.textContent = treeCompleteButton.textContent;
-      return;
-    }
-    lessonNext.disabled = true;
-    lessonNext.textContent = "Growing your network...";
-    treeCompleteButton.click();
+  if (card.kind === "tasks" && treeCompleteButton.disabled) {
+    // Shouldn't happen (the button waits for every task), but say why.
+    lessonCheer.textContent = treeCompleteButton.textContent;
+    return;
+  }
+  if (card.kind === "tasks" && proofMode === "timer") {
+    finishLessonStep({});
+    return;
+  }
+  if (card.kind === "proof" && card.mode === "coach") {
+    if (proofReady()) finishLessonStep({ proof: lessonProofInput.value.trim() });
+    return;
+  }
+  if (card.kind === "proof" && card.mode === "photo") {
+    if (lessonPhoto) finishLessonStep({ photo: lessonPhoto });
     return;
   }
   showLessonCard(lessonIndex + 1);
@@ -444,15 +704,3 @@ const guideObserver = new MutationObserver(() => {
   }
 });
 guideObserver.observe(treeStepGuideButton, { attributes: true, attributeFilter: ["disabled"] });
-
-// If completing the step failed (the server said no), let the user retry.
-const completeObserver = new MutationObserver(() => {
-  const card = lessonCards[lessonIndex];
-  if (lessonDialog.open && card?.kind === "tasks" && !completingTreeStep
-    && lessonNext.textContent === "Growing your network...") {
-    lessonNext.disabled = false;
-    lessonNext.textContent = card.button;
-    lessonCheer.textContent = treeStatus.textContent;
-  }
-});
-completeObserver.observe(treeCompleteButton, { attributes: true, attributeFilter: ["disabled"] });

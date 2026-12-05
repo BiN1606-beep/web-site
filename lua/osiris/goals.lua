@@ -107,10 +107,17 @@ end
 -- dates[goal_id][step_index] = "2026-11-24T18:05:00Z" (UTC, ISO 8601, so the
 -- browser can read it with new Date()). Steps finished before migration 008
 -- have no entry: their date was never saved.
-local function load_step_completions(user_id)
+--
+-- With include_proofs, dates.proofs[goal_id][step_index] also holds the
+-- proof given when the step was finished (lua/osiris/step_proof.lua):
+-- { text = "what I did" or nil, photo = true when there is a photo }.
+-- Proof is private, so only the owner's own view asks for it (not
+-- friends' profiles). The photo itself is fetched one at a time.
+local function load_step_completions(user_id, include_proofs)
     local rows = database_query([[
         SELECT goal_id, step_index,
-            to_char(completed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS completed_at
+            to_char(completed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS completed_at,
+            proof, proof_photo IS NOT NULL AS has_photo
         FROM public.step_completions
         WHERE user_id = $1
     ]], user_id)
@@ -118,10 +125,21 @@ local function load_step_completions(user_id)
         return nil
     end
     local dates = {}
+    local proofs = {}
     for _, completion in ipairs(rows) do
         local goal_id = tonumber(completion.goal_id)
+        local step_index = tonumber(completion.step_index)
         dates[goal_id] = dates[goal_id] or {}
-        dates[goal_id][tonumber(completion.step_index)] = completion.completed_at
+        dates[goal_id][step_index] = completion.completed_at
+        local text = type(completion.proof) == "string" and completion.proof or nil
+        local photo = completion.has_photo == true or completion.has_photo == "t"
+        if include_proofs and (text or photo) then
+            proofs[goal_id] = proofs[goal_id] or {}
+            proofs[goal_id][step_index] = { text = text, photo = photo }
+        end
+    end
+    if include_proofs then
+        dates.proofs = proofs
     end
     return dates
 end
@@ -178,8 +196,9 @@ local function save_checkin(user_id, goal_id, day, note, overwrite)
 end
 
 -- The finished steps of a goal, each with its completion date when known.
--- goal_dates is one goal's entry from load_step_completions, or nil.
-local function completed_steps(steps, completed_count, goal_dates)
+-- goal_dates is one goal's entry from load_step_completions, or nil, and
+-- goal_proofs that goal's entry in dates.proofs (only for the owner).
+local function completed_steps(steps, completed_count, goal_dates, goal_proofs)
     local completed = {}
     for index = 1, math.min(completed_count, #steps) do
         completed[#completed + 1] = {
@@ -187,6 +206,8 @@ local function completed_steps(steps, completed_count, goal_dates)
             skills = steps[index].skills,
             -- step_index in the database is 0-based, Lua tables are 1-based.
             completed_at = goal_dates and goal_dates[index - 1] or nil,
+            proof = goal_proofs and goal_proofs[index - 1] and goal_proofs[index - 1].text or nil,
+            has_photo = goal_proofs and goal_proofs[index - 1] and goal_proofs[index - 1].photo or nil,
         }
     end
     return completed
@@ -222,7 +243,8 @@ local function progress_tree_view(row, dates)
 
     local completed_count = tonumber(row.completed_count) or 0
     local steps = tree.steps
-    local completed = completed_steps(steps, completed_count, dates and dates[tonumber(row.id)])
+    local completed = completed_steps(steps, completed_count, dates and dates[tonumber(row.id)],
+        dates and dates.proofs and dates.proofs[tonumber(row.id)])
     local current = steps[completed_count + 1]
     return {
         exists = true,
@@ -282,7 +304,8 @@ local function load_goal_summaries(user_id, dates)
         local tree = decode_json_value(row.tree_data, nil)
         if type(tree) == "table" and type(tree.steps) == "table" and #tree.steps > 0 then
             local completed_count = tonumber(row.completed_count) or 0
-            local completed = completed_steps(tree.steps, completed_count, dates and dates[tonumber(row.id)])
+            local completed = completed_steps(tree.steps, completed_count, dates and dates[tonumber(row.id)],
+                dates and dates.proofs and dates.proofs[tonumber(row.id)])
             local current = tree.steps[completed_count + 1]
             goals[#goals + 1] = {
                 id = tonumber(row.id),
@@ -321,7 +344,7 @@ end
 
 local function progress_tree_payload(row, user_id)
     -- If the dates cannot be loaded the network still works, just without them.
-    local dates = load_step_completions(user_id)
+    local dates = load_step_completions(user_id, true)
     local view = row and progress_tree_view(row, dates) or { exists = false, conversation = {} }
     view.goals = load_goal_summaries(user_id, dates) or {}
     -- Like the dates, a failed load only hides the streak. cjson would turn
