@@ -5,7 +5,7 @@
 //   and Everforest. Every theme has a light and a dark look, so the
 //   sun/moon switch keeps working. The colors live in css/themes.css.
 // - Fonts: one for headings and one for text, all free (Google Fonts,
-//   plus JetBrains Mono Nerd Font from our own server).
+//   plus JetBrains Mono Nerd Font and OpenDyslexic from our own server).
 //
 // Every tap shows at once. The choice is saved on your account
 // (POST /api/appearance, lua/osiris/appearance.lua), the same way as
@@ -41,6 +41,10 @@ const APPEARANCE_THEMES = [
 const APPEARANCE_FONTS = [
   { id: "fraunces", name: "Fraunces", stack: '"Fraunces", Georgia, serif', google: null },
   { id: "ibm-plex-sans", name: "IBM Plex Sans", stack: '"IBM Plex Sans", system-ui, sans-serif', google: null },
+  // Made for readers with dyslexia: heavier letter bottoms so b/d/p/q
+  // don't flip. Self-hosted (css/themes.css), only downloaded when picked.
+  // Third in the row so you see it without scrolling.
+  { id: "opendyslexic", name: "OpenDyslexic (for dyslexia)", short: "For dyslexia", stack: '"OpenDyslexic", "Comic Sans MS", system-ui, sans-serif', google: null },
   { id: "jetbrains-mono-nerd", name: "JetBrains Mono Nerd Font", short: "JetBrains Mono Nerd", stack: '"JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, monospace', google: null },
   { id: "inter", name: "Inter", stack: '"Inter", system-ui, sans-serif', google: "Inter:wght@400;500;600;700" },
   { id: "nunito", name: "Nunito", stack: '"Nunito", system-ui, sans-serif', google: "Nunito:wght@400;600;700" },

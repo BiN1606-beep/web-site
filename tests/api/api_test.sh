@@ -315,9 +315,9 @@ echo "network style ok"
 look() { curl -sS -b $J -H 'Content-Type: application/json' -o /tmp/out -w '%{http_code}' -X POST "$B/api/appearance" -d "$1"; }
 [ "$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' $B/api/appearance -d '{"style":{}}')" = 401 ] || fail "appearance signed out"
 [ "$(look '{"nope":1}')" = 400 ] || fail "appearance without style"
-[ "$(look '{"style":{"theme":"mocha","heading_font":"press-start","text_font":"jetbrains-mono-nerd","evil":"<b>"}}')" = 200 ] || { cat /tmp/out; fail "save appearance"; }
+[ "$(look '{"style":{"theme":"mocha","heading_font":"press-start","text_font":"opendyslexic","evil":"<b>"}}')" = 200 ] || { cat /tmp/out; fail "save appearance"; }
 curl -sS -b $J -o /tmp/out $B/api/progress-tree
-jq -e '.appearance.theme == "mocha" and .appearance.heading_font == "press-start" and .appearance.text_font == "jetbrains-mono-nerd" and (.appearance | has("evil") | not)' /tmp/out >/dev/null || { cat /tmp/out; fail "appearance in progress tree"; }
+jq -e '.appearance.theme == "mocha" and .appearance.heading_font == "press-start" and .appearance.text_font == "opendyslexic" and (.appearance | has("evil") | not)' /tmp/out >/dev/null || { cat /tmp/out; fail "appearance in progress tree"; }
 # The network style is a separate choice and stays as it was.
 jq -e '.network_style == null' /tmp/out >/dev/null || { cat /tmp/out; fail "appearance changed network style"; }
 # Playful heading-only fonts and unknown themes are dropped.
