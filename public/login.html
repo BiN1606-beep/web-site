@@ -124,6 +124,81 @@
         outline-offset: 2px;
       }
 
+      /* Eye button inside the password box. */
+      .password-field {
+        position: relative;
+      }
+
+      .password-field input {
+        padding-right: 3rem;
+      }
+
+      /* Edge draws its own eye; we have ours. */
+      .password-field input::-ms-reveal,
+      .password-field input::-ms-clear {
+        display: none;
+      }
+
+      .show-password {
+        position: absolute;
+        top: 50%;
+        right: 0.25rem;
+        display: grid;
+        place-items: center;
+        width: 2.5rem;
+        min-height: 2.5rem;
+        padding: 0;
+        border: 0;
+        border-radius: 0.5rem;
+        color: var(--muted);
+        background: transparent;
+        transform: translateY(-50%);
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .show-password:hover {
+        color: var(--accent);
+        background: transparent;
+      }
+
+      .show-password svg {
+        width: 1.35rem;
+        height: 1.35rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: transform 0.2s ease;
+      }
+
+      .show-password:active svg {
+        transform: scale(0.85);
+      }
+
+      /* The slash is drawn while the password is hidden and wipes away
+         when you tap to show it. */
+      .show-password .eye-slash {
+        stroke-dasharray: 23;
+        stroke-dashoffset: 0;
+        transition: stroke-dashoffset 0.25s ease;
+      }
+
+      .show-password[aria-pressed="true"] {
+        color: var(--accent);
+      }
+
+      .show-password[aria-pressed="true"] .eye-slash {
+        stroke-dashoffset: 23;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .show-password svg,
+        .show-password .eye-slash {
+          transition: none;
+        }
+      }
+
       .remember-me {
         display: flex;
         align-items: center;
@@ -355,7 +430,17 @@
         <label for="email">Email</label>
         <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="72" required aria-describedby="password-rules">
+        <!-- The eye button shows or hides what you typed (public/js/login.js). -->
+        <div class="password-field">
+          <input id="password" name="password" type="password" autocomplete="current-password" maxlength="72" required aria-describedby="password-rules">
+          <button class="show-password" id="show-password" type="button" aria-label="Show password" aria-pressed="false" aria-controls="password">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>
+              <circle cx="12" cy="12" r="3"/>
+              <path class="eye-slash" d="M4 4l16 16"/>
+            </svg>
+          </button>
+        </div>
         <!-- Only shown when creating an account: each rule ticks off live as
              you type (public/js/login.js). The server checks the same rules
              (valid_password in lua/osiris/accounts.lua). -->

@@ -47,6 +47,26 @@ password.addEventListener("input", () => {
   if (isSignup) checkPassword();
 });
 
+// The eye button in the password box: tap to see what you typed, tap again
+// to hide it. Keeps the cursor where it was so typing carries on.
+const showPassword = document.querySelector("#show-password");
+const setPasswordShown = (shown) => {
+  password.type = shown ? "text" : "password";
+  showPassword.setAttribute("aria-pressed", String(shown));
+  showPassword.setAttribute("aria-label", shown ? "Hide password" : "Show password");
+};
+// Don't steal focus from the box (phones would close the keyboard).
+showPassword.addEventListener("pointerdown", (event) => event.preventDefault());
+showPassword.addEventListener("click", () => {
+  const start = password.selectionStart;
+  const end = password.selectionEnd;
+  setPasswordShown(password.type === "password");
+  if (document.activeElement === password && start !== null) {
+    password.setSelectionRange(start, end);
+  }
+  window.osirisNative?.haptic("tap");
+});
+
 const updateMode = () => {
   heading.textContent = isSignup ? "Create your account" : "Sign in";
   introText.textContent = isSignup ? "Free to start. Your first goal takes two minutes." : "Sign in to continue to Osiris.";
@@ -94,6 +114,8 @@ form.addEventListener("submit", async (event) => {
         ? "Too many attempts. Please wait a minute and try again."
         : "Authentication failed."));
     }
+    // Hide it again so password managers see a normal password box.
+    setPasswordShown(false);
     window.location.replace("/");
   } catch (error) {
     status.textContent = error.message || "Authentication failed.";
