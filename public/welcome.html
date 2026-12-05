@@ -20,9 +20,8 @@
     <!-- This page is shown to visitors who are not signed in, so it only
          uses the public files: /js, /css and /icons. Everything else on the
          site needs a session. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+    <!-- Fonts come from our own server (css/fonts.css), never from Google. -->
+    <link rel="stylesheet" href="/css/fonts.css">
     <!-- The "Get the app" chip (js/app-install.js). -->
     <link rel="stylesheet" href="/css/install.css">
     <link rel="stylesheet" href="/css/sheet-drag.css">
@@ -347,6 +346,10 @@
         color: var(--muted);
       }
 
+      footer a {
+        color: inherit;
+      }
+
       footer {
         padding: 1.5rem 0 2rem;
         border-top: 1px solid var(--border);
@@ -447,7 +450,7 @@
         </section>
       </main>
 
-      <footer>Osiris &middot; osiris-ai.se</footer>
+      <footer>Osiris &middot; osiris-ai.se &middot; <a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a></footer>
     </div>
 
     <script src="/js/welcome-demo.js"></script>

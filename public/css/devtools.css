@@ -582,3 +582,49 @@
   font-size: 0.78rem;
   font-weight: 700;
 }
+
+/* The "Reports" card (devReports in js/devtools.js): one box per report. */
+.dev-reports {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dev-report {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.7rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.9rem;
+  background: var(--surface);
+}
+
+.dev-report-who {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.dev-report-picture {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.dev-report p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dev-report-reason {
+  font-style: italic;
+}
+
+.dev-report-bio {
+  color: var(--muted);
+  font-size: 0.9rem;
+}

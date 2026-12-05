@@ -13,7 +13,22 @@ const rememberMe = document.querySelector("#remember-me");
 const switchMode = document.querySelector("#switch-mode");
 const status = document.querySelector("#status");
 const passwordRules = document.querySelector("#password-rules");
+const signupExtra = document.querySelector("#signup-extra");
+const birthMonth = document.querySelector("#birth-month");
+const birthYear = document.querySelector("#birth-year");
+const acceptTerms = document.querySelector("#accept-terms");
+const termsCheck = acceptTerms.closest(".terms-check");
 let isSignup = false;
+
+// Birth month and year for the age check (Osiris is for 13 and up; the
+// server checks again in lua/osiris/consent.lua).
+["January", "February", "March", "April", "May", "June", "July", "August",
+  "September", "October", "November", "December"].forEach((name, index) => {
+  birthMonth.append(new Option(name, String(index + 1)));
+});
+for (let year = new Date().getFullYear(); year >= new Date().getFullYear() - 100; year -= 1) {
+  birthYear.append(new Option(String(year), String(year)));
+}
 
 // The rules for a new password. The server checks the same ones
 // (valid_password in lua/osiris/accounts.lua); old passwords made under
@@ -77,6 +92,8 @@ const updateMode = () => {
   passwordRules.classList.remove("nudge");
   if (isSignup) checkPassword();
   rememberMeLabel.hidden = isSignup;
+  signupExtra.hidden = !isSignup;
+  for (const field of [birthMonth, birthYear]) field.required = isSignup;
   status.textContent = "";
 };
 
@@ -96,6 +113,18 @@ form.addEventListener("submit", async (event) => {
     password.focus();
     return;
   }
+  if (isSignup && (!birthMonth.value || !birthYear.value)) {
+    status.textContent = "Pick the month and year you were born.";
+    birthMonth.focus();
+    return;
+  }
+  if (isSignup && !acceptTerms.checked) {
+    termsCheck.classList.remove("nudge");
+    void termsCheck.offsetWidth;
+    termsCheck.classList.add("nudge");
+    status.textContent = "Tick the box to accept the terms and privacy policy.";
+    return;
+  }
   submit.disabled = true;
   status.textContent = isSignup ? "Creating your account..." : "Signing in...";
   try {
@@ -105,7 +134,9 @@ form.addEventListener("submit", async (event) => {
       body: JSON.stringify({
         email: email.value,
         password: password.value,
-        ...(isSignup ? {} : { rememberMe: rememberMe.checked }),
+        ...(isSignup
+          ? { birthYear: Number(birthYear.value), birthMonth: Number(birthMonth.value), acceptTerms: acceptTerms.checked }
+          : { rememberMe: rememberMe.checked }),
       }),
     });
     const result = await response.json().catch(() => ({}));

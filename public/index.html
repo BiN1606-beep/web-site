@@ -18,10 +18,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <!-- Fraunces (headings) and IBM Plex Sans (everything else); both free. -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+    <!-- Fonts come from our own server (css/fonts.css), never from Google. -->
+    <link rel="stylesheet" href="/css/fonts.css">
     <!-- Light or dark, your color theme and fonts, before the page is shown. -->
     <script src="/js/appearance-boot.js"></script>
     <!-- Inside the Osiris phone app: haptics, reminders, back button (js/native-app.js). -->
@@ -49,6 +47,7 @@
     <link rel="stylesheet" href="/css/lesson.css">
     <link rel="stylesheet" href="/css/step-proof.css">
     <link rel="stylesheet" href="/css/reminder-ask.css">
+    <link rel="stylesheet" href="/css/consent.css">
     <link rel="stylesheet" href="/css/plus.css">
     <link rel="stylesheet" href="/css/charts.css">
     <link rel="stylesheet" href="/css/my-stats.css">
@@ -432,6 +431,8 @@
             <section class="tree-assistant" id="tree-assistant" aria-labelledby="tree-assistant-title" hidden>
             <h2 id="tree-assistant-title">Build your personalized skill tree</h2>
             <p id="tree-interview-progress" class="tree-interview-progress" hidden></p>
+            <!-- The EU AI Act: people must know they are talking to an AI. -->
+            <p class="ai-note"><span class="ai-tag">AI</span> You're talking to an AI coach. It can be wrong and isn't medical advice.</p>
             <div class="tree-chat" id="tree-chat" aria-live="polite"></div>
             <div class="tree-interview-choices" id="tree-interview-choices" role="group" aria-label="Choose your answer" hidden></div>
             <form class="tree-chat-form" id="tree-chat-form">
@@ -536,9 +537,15 @@
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Everything is sent encrypted (HTTPS)</li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/></svg>Your password is stored scrambled, never in plain text</li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/></svg>You choose what friends see (Community, Privacy)</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Goal chats go to our AI helper (Groq) only to plan your steps</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Your coach is an AI: what you write to it goes to Groq (US), only to answer you</li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 8 8 8"/></svg>Your data is never sold</li>
           </ul>
+          <!-- The AI coach can be turned off again (js/consent.js). -->
+          <div class="consent-row">
+            <p id="ai-consent-state">AI coach</p>
+            <button class="profile-secondary-button" id="ai-consent-toggle" type="button" hidden>Turn off</button>
+          </div>
+          <p class="legal-links"><a href="/privacy" target="_blank">Privacy policy</a><a href="/terms" target="_blank">Terms of use</a><a href="/privacy#rights" target="_blank">Your data rights</a></p>
           <p id="safety-status" role="status" aria-live="polite"></p>
           <div class="safety-actions">
             <button class="profile-secondary-button" id="sign-out-everywhere" type="button">Sign out everywhere</button>
@@ -824,6 +831,9 @@
     <script src="/js/shell.js"></script>
     <script src="/js/sheet-drag.js"></script>
     <script src="/js/api.js"></script>
+    <!-- Age + terms check and the "Your coach is an AI" question; it wraps
+         fetch, so it comes before anything talks to the server. -->
+    <script src="/js/consent.js"></script>
     <script src="/js/community.js"></script>
     <script src="/js/friend-network.js"></script>
     <script src="/js/shared-tree.js"></script>
