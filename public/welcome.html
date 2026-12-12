@@ -44,8 +44,10 @@
         --sun: #c98a1b;
         --learning: #3d6fa8;
         --mind: #a8557a;
-        --font: "IBM Plex Sans", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+        /* The same font as Wikipedia (see css/base.css). */
+        --font: sans-serif;
+        --font-display: sans-serif;
+        --font-brand: "Fraunces", Georgia, "Times New Roman", serif;
       }
 
       /* Dark: js/welcome-theme.js adds "is-dark" from the site's
@@ -103,6 +105,7 @@
       }
 
       .brand {
+        font-family: var(--font-brand);
         font-size: 1.3rem;
         text-decoration: none;
       }

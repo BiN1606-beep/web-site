@@ -63,7 +63,11 @@ const APPEARANCE_FONTS = [
   { id: "press-start", name: "Press Start 2P", stack: '"Press Start 2P", ui-monospace, monospace', google: "Press+Start+2P", headingOnly: true },
 ];
 
-const APPEARANCE_DEFAULTS = { theme: "osiris", heading_font: "fraunces", text_font: "ibm-plex-sans" };
+// The default for headings and text: the font Wikipedia uses, which is
+// simply your device's own sans-serif font (nothing to download). Added
+// here, first in both rows, instead of inside the list above.
+APPEARANCE_FONTS.unshift({ id: "wikipedia", name: "Wikipedia (your device's font)", short: "Wikipedia", stack: "sans-serif" });
+const APPEARANCE_DEFAULTS = { theme: "osiris", heading_font: "wikipedia", text_font: "wikipedia" };
 const APPEARANCE_STORAGE_KEY = "osiris-appearance";
 const appearance = { ...APPEARANCE_DEFAULTS };
 
