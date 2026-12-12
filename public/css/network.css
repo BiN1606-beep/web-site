@@ -203,11 +203,6 @@
   opacity: 1;
 }
 
-/* Its gold halo pulses slowly, calmer than today's step. */
-.tree-growth .is-milestone .tree-pulse {
-  animation-duration: 4.8s;
-}
-
 .tree-growth .net-node.is-seed text {
   fill: var(--muted);
   opacity: 1;
@@ -295,41 +290,19 @@
   font-weight: 700;
 }
 
+/* The pulsing ring around today's step, a milestone or a finished goal is
+   animated by js/pulse.js with SVG's own <animate>, not with CSS: a CSS
+   transform here could be handed to the graphics chip, and on some
+   computers Chrome then drew the ring only on some frames, so it
+   flickered. The ring never catches taps meant for the dot under it. */
 .tree-pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: tree-pulse 3.2s ease-out infinite;
-}
-
-/* Rings inside the network can't be handed to the phone's graphics chip
-   like other animations, so each frame of a pulse redraws the whole
-   network. To keep phones cool and smooth the rings rest between pulses,
-   and they wait while the network is scrolled out of view
-   (js/shell.js), while you drag or zoom it, and while a panel covers it. */
-.net-stage.is-offscreen .tree-pulse,
-.tree-growth.is-moving .tree-pulse,
-html:has(dialog.content-panel[open], dialog.my-stats[open], dialog.lesson[open]) .tree-pulse {
-  animation-play-state: paused;
+  pointer-events: none;
 }
 
 .tree-sprout {
   transform-box: fill-box;
   transform-origin: right bottom;
   animation: tree-sprout 900ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
-}
-
-@keyframes tree-pulse {
-  0% {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-
-  /* The ring grows out in the first 2.2 s, then rests until the next. */
-  70%,
-  100% {
-    opacity: 0;
-    transform: scale(1.9);
-  }
 }
 
 @keyframes tree-sprout {

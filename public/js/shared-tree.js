@@ -354,10 +354,12 @@ const drawSharedTree = (svg, tree, options = {}) => {
     }
     const sideColor = SHARED_SIDE_COLORS[node.side] || SHARED_SIDE_COLORS[node.waiting] || "var(--accent)";
     if (node.status === "current" || node.milestone) {
-      group.append(svgElement("circle", {
+      const pulse = svgElement("circle", {
         class: "tree-pulse", r: node.r, fill: "none", "stroke-width": 2,
         stroke: node.milestone ? "#e8b65a" : sideColor,
-      }));
+      });
+      setPulseRing(pulse, node.r, node.milestone ? 4.8 : 3.2);
+      group.append(pulse);
     }
     let fill = splitUrl;
     let stroke = "none";

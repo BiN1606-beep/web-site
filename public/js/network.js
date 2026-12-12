@@ -82,6 +82,7 @@ const drawProgressTree = (tree, sproutIndex = -1) => {
     treeGrowth.append(createSvg("circle", {
       class: "tree-pulse", cx: crown.x, cy: crown.y, r: 24, fill: "none", stroke: "#e8b65a", "stroke-width": 2,
     }));
+    setPulseRing(treeGrowth.lastElementChild, 24);
   }
   const goalTag = createSvg("text", { class: "tree-node-tag", x: labelX, y: crown.y - 6 });
   goalTag.textContent = tree.finished ? "GOAL REACHED" : "YOUR GOAL";
@@ -122,7 +123,9 @@ const drawProgressTree = (tree, sproutIndex = -1) => {
 
     group.append(createSvg("line", { x1: point.x + 16, y1: point.y, x2: labelX - 8, y2: point.y, stroke: "var(--panel-border)", "stroke-dasharray": "2 4" }));
     if (isCurrent) {
-      group.append(createSvg("circle", { class: "tree-pulse", cx: point.x, cy: point.y, r: 14, fill: "none", stroke: "var(--accent)", "stroke-width": 2 }));
+      const pulse = createSvg("circle", { class: "tree-pulse", cx: point.x, cy: point.y, r: 14, fill: "none", stroke: "var(--accent)", "stroke-width": 2 });
+      setPulseRing(pulse, 14);
+      group.append(pulse);
     }
     group.append(createSvg("circle", {
       cx: point.x, cy: point.y, r: 14,
@@ -179,7 +182,19 @@ const homePanelClose = document.querySelector("#home-panel-close");
 // rings rest instead of redrawing something nobody sees (css/network.css).
 new IntersectionObserver(([entry]) => {
   netStage.classList.toggle("is-offscreen", !entry.isIntersecting);
+  syncNetworkPulses();
 }).observe(netStage);
+
+// The pulsing rings (js/pulse.js) rest while the network is scrolled out
+// of view, while you drag or zoom it, and while a panel covers it.
+const PULSE_COVERS = "dialog.content-panel[open], dialog.my-stats[open], dialog.lesson[open]";
+function syncNetworkPulses() {
+  const svg = document.querySelector("#tree-growth");
+  setPulsesPaused(svg, netStage.classList.contains("is-offscreen")
+    || Boolean(svg?.classList.contains("is-moving"))
+    || Boolean(document.querySelector(PULSE_COVERS)));
+}
+new MutationObserver(syncNetworkPulses).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
 const homeApp = document.querySelector(".home-app");
 const netStatDone = document.querySelector("#net-stat-done");
 const netStatGoals = document.querySelector("#net-stat-goals");
@@ -355,8 +370,14 @@ const setUpProgressNetwork = () => {
     .filter((event) => event.type === "wheel" || !event.button)
     // While you drag or zoom, every frame redraws the network, so the
     // pulsing rings pause (css/network.css) to keep it smooth on phones.
-    .on("start", () => treeGrowth.classList.add("is-moving"))
-    .on("end", () => treeGrowth.classList.remove("is-moving"))
+    .on("start", () => {
+      treeGrowth.classList.add("is-moving");
+      syncNetworkPulses();
+    })
+    .on("end", () => {
+      treeGrowth.classList.remove("is-moving");
+      syncNetworkPulses();
+    })
     .on("zoom", (event) => {
       network.world.attr("transform", event.transform);
       treeGrowth.classList.toggle("is-zoomed", event.transform.k > 1.5);
@@ -904,7 +925,8 @@ const renderNetwork = (goals = network.goals, sproutId = null, { alpha = null } 
     .attr("r", (node) => Math.max(node.r + 8, 16))
     .attr("fill", "transparent");
   nodeGroups.select(".tree-pulse")
-    .attr("r", (node) => node.r)
+    // A milestone's gold ring pulses slower, calmer than today's step.
+    .each(function pulse(node) { setPulseRing(this, node.r, node.milestone ? 4.8 : 3.2); })
     .attr("fill", "none")
     .attr("stroke", (node) => (node.kind === "goal" || node.milestone ? "#e8b65a" : "var(--accent)"))
     .attr("stroke-width", 2)
