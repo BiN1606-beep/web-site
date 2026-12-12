@@ -416,12 +416,73 @@
       .is-native-app .separator {
         display: none;
       }
+      /* Back arrow to the start page, top-left of the card. */
+      main {
+        position: relative;
+      }
+
+      .back-home {
+        position: absolute;
+        top: 0.75rem;
+        left: 0.75rem;
+        display: grid;
+        width: 2.5rem;
+        height: 2.5rem;
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        background: var(--base);
+        color: var(--text);
+        place-items: center;
+        transition: transform 0.18s ease, border-color 0.18s ease;
+      }
+
+      .back-home svg {
+        width: 1.2rem;
+        height: 1.2rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: transform 0.18s ease;
+      }
+
+      .back-home:hover,
+      .back-home:focus-visible {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .back-home:hover svg {
+        transform: translateX(-2px);
+      }
+
+      .back-home:active {
+        transform: scale(0.92);
+      }
+
+      main > h1 {
+        padding-top: 2rem;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .back-home,
+        .back-home svg {
+          transition: none;
+        }
+      }
     </style>
     <!-- Inside the Osiris phone app: haptics, reminders, back button (js/native-app.js). -->
     <script src="/js/native-app.js"></script>
   </head>
   <body>
     <main>
+      <!-- Round back arrow to the start page (/welcome). Returning visitors
+           skip the intro (osiris_intro_seen in lua/auth.lua), so this is how
+           they get back to it. -->
+      <a class="back-home" href="/welcome" aria-label="Back to the start page" title="Start page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
       <h1 id="heading">Sign in</h1>
       <p><span id="intro-text">Sign in to continue to Osiris.</span> <a href="/welcome">What is Osiris?</a></p>
       <a class="google-link" href="/api/auth/google">Continue with Google</a>
