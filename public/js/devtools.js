@@ -404,6 +404,7 @@ const renderAccountTab = (snapshot) => {
     )));
 
   cards.push(renderNewcomerTipsCard());
+  cards.push(renderStartPageCard());
 
   cards.push(devCard("Weekly review",
     devEl("p", { class: "dev-flags" }, devFlag(snapshot.reviews.this_week, "done this week")),
@@ -422,6 +423,35 @@ const renderAccountTab = (snapshot) => {
     devEl("pre", { text: JSON.stringify(snapshot, null, 2) }));
   cards.push(devCard("More", devButtons(devEl("a", { class: "dev-button", href: "/stats.html", text: "Site stats" })), raw));
   return cards;
+};
+
+// The start page (/welcome) and the animated intro (the logo screen that
+// plays when Osiris opens, js/appearance-boot.js + css/startup.css). Both
+// only show by themselves now and then (first visit, first open of the
+// day), so these buttons bring them back on demand. "Swap light/dark" flips
+// the same switch as the header (js/theme.js), and the start page follows
+// it too (js/welcome-theme.js), so you can check both looks.
+const renderStartPageCard = () => {
+  const isDark = document.documentElement.classList.contains("is-dark");
+  const playIntro = (quick) => {
+    try {
+      // appearance-boot.js plays the quick version when this is today.
+      if (quick) localStorage.setItem("osiris-intro-day", new Date().toDateString());
+      else localStorage.removeItem("osiris-intro-day");
+    } catch { /* storage may be blocked: the full intro plays */ }
+    window.location.reload();
+  };
+  return devCard("Start page and intro",
+    devEl("p", { class: "dev-flags" }, devFlag(!isDark, "light"), devFlag(isDark, "dark")),
+    devButtons(
+      devButton(isDark ? "Swap to light" : "Swap to dark", () => {
+        backgroundToggle.click();
+        renderDevTools();
+      }),
+      devEl("a", { class: "dev-button", href: "/welcome", text: "Open start page" }),
+      devButton("Play intro", () => playIntro(false), { big: true }),
+      devButton("Play quick intro", () => playIntro(true)),
+    ));
 };
 
 // The four quick tips for newcomers (js/newcomer-tips.js). They are kept
