@@ -378,6 +378,8 @@
     </style>
     <!-- Inside the Osiris phone app: haptics, reminders, back button (js/native-app.js). -->
     <script src="/js/native-app.js"></script>
+    <!-- The "What's inside" scenes further down. -->
+    <link rel="stylesheet" href="/css/welcome-more.css">
   </head>
   <body>
     <div class="wrap">
@@ -438,6 +440,207 @@
               <span>Earn topaz, grow with friends</span>
             </li>
           </ol>
+          <a class="more-hint" href="#more-title">See what's inside <span aria-hidden="true">&darr;</span></a>
+        </section>
+
+        <!-- What Osiris does, one short scene per feature. Each scene has a
+             small picture that plays when it scrolls into view
+             (js/welcome-more.js, css/welcome-more.css). -->
+        <section class="more" aria-labelledby="more-title">
+          <h2 id="more-title" class="more-title">What's inside Osiris</h2>
+
+          <article class="scene" data-reveal>
+            <div class="scene-art art-coach" aria-hidden="true">
+              <div class="bubble is-coach">What do you want to get better at?</div>
+              <div class="chips">
+                <span class="chip">Run 5 km</span>
+                <span class="chip is-picked">Learn guitar</span>
+                <span class="chip">Sleep better</span>
+                <span class="chip is-own">Type your own&hellip;</span>
+              </div>
+              <div class="bubble is-coach is-late">Nice. How much time do you have a day?</div>
+            </div>
+            <div class="scene-text">
+              <p class="scene-step">1 &middot; Your coach</p>
+              <h3>Tell the coach your goal</h3>
+              <p>About 10 quick taps. Pick an answer or type your own. The coach builds a path made just for you.</p>
+            </div>
+          </article>
+
+          <article class="scene is-flip" data-reveal>
+            <div class="scene-art art-step" aria-hidden="true">
+              <div class="step-card">
+                <p class="step-day">Today &middot; Step 3 of 24</p>
+                <p class="step-name">Play your first chord</p>
+                <ul class="step-tasks">
+                  <li><i></i>Tune the guitar</li>
+                  <li><i></i>Hold a C chord for 10 s</li>
+                  <li><i></i>Strum it 20 times</li>
+                </ul>
+                <div class="step-foot"><span>15 min</span><b>Start</b></div>
+              </div>
+            </div>
+            <div class="scene-text">
+              <p class="scene-step">2 &middot; Small steps</p>
+              <h3>One small step a day</h3>
+              <p>Each step takes 5 to 30 minutes and tells you exactly what to do. No guessing, no huge to-do list.</p>
+              <ul class="tags"><li>Timer</li><li>Photo</li><li>Tell the coach</li></ul>
+              <p class="scene-small">Show it's really done the way you like.</p>
+            </div>
+          </article>
+
+          <article class="scene" data-reveal>
+            <div class="scene-art art-flame" aria-hidden="true">
+              <ol class="week">
+                <li><svg class="off" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><svg class="on" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><span>M</span></li>
+                <li><svg class="off" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><svg class="on" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><span>T</span></li>
+                <li><svg class="off" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><svg class="on" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><span>W</span></li>
+                <li><svg class="off" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><svg class="on" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><span>T</span></li>
+                <li><svg class="off" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><svg class="on" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><span>F</span></li>
+                <li><svg class="off" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><svg class="on" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><span>S</span></li>
+                <li class="is-today"><svg class="off" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><svg class="on" viewBox="0 0 24 28"><use href="#w-flame"></use></svg><span>S</span></li>
+              </ol>
+              <p class="streak-count"><b>7</b> day streak</p>
+            </div>
+            <div class="scene-text">
+              <p class="scene-step">3 &middot; Your streak</p>
+              <h3>Keep your flame lit</h3>
+              <p>Finish today's step and the flame lights up. Miss a day and it goes grey. A freeze can save it.</p>
+            </div>
+          </article>
+
+          <article class="scene is-flip" data-reveal>
+            <div class="scene-art art-orb" aria-hidden="true">
+              <div class="orb">
+                <span class="orb-core"></span>
+                <span class="orb-ring"></span>
+              </div>
+              <span class="gem g1"></span><span class="gem g2"></span><span class="gem g3"></span>
+              <span class="gem g4"></span><span class="gem g5"></span>
+              <span class="orb-win">+60 topaz</span>
+            </div>
+            <div class="scene-text">
+              <p class="scene-step">4 &middot; Rewards</p>
+              <h3>Open an orb, win topaz</h3>
+              <p>Every finished day gives you an orb. Tap it open for 20 to 100 topaz, then spend it on streak freezes.</p>
+            </div>
+          </article>
+
+          <article class="scene" data-reveal>
+            <div class="scene-art art-net" aria-hidden="true">
+              <svg viewBox="0 0 200 160">
+                <g class="net-lines">
+                  <line x1="100" y1="80" x2="60" y2="50"></line>
+                  <line x1="60" y1="50" x2="35" y2="85"></line>
+                  <line x1="35" y1="85" x2="55" y2="125"></line>
+                  <line x1="100" y1="80" x2="145" y2="55"></line>
+                  <line x1="145" y1="55" x2="170" y2="95"></line>
+                  <line x1="170" y1="95" x2="140" y2="128"></line>
+                  <line x1="100" y1="80" x2="100" y2="132"></line>
+                </g>
+                <circle class="net-goal" cx="100" cy="80" r="14"></circle>
+                <circle class="net-dot d1" cx="60" cy="50" r="6"></circle>
+                <circle class="net-dot d2" cx="145" cy="55" r="6"></circle>
+                <circle class="net-dot d3" cx="35" cy="85" r="6"></circle>
+                <circle class="net-dot d4" cx="170" cy="95" r="6"></circle>
+                <circle class="net-dot d5" cx="100" cy="132" r="6"></circle>
+                <circle class="net-dot d6" cx="55" cy="125" r="6"></circle>
+                <circle class="net-dot d7" cx="140" cy="128" r="6"></circle>
+                <circle class="net-skill k1" cx="22" cy="40" r="4"></circle>
+                <circle class="net-skill k2" cx="182" cy="30" r="4"></circle>
+                <circle class="net-skill k3" cx="185" cy="140" r="4"></circle>
+              </svg>
+            </div>
+            <div class="scene-text">
+              <p class="scene-step">5 &middot; Your network</p>
+              <h3>Watch yourself grow</h3>
+              <p>Every finished step adds a dot. Every skill you build lights up. Make it yours with shapes, colors and skies.</p>
+            </div>
+          </article>
+
+          <article class="scene is-flip" data-reveal>
+            <div class="scene-art art-friends" aria-hidden="true">
+              <div class="face f-a">A</div>
+              <div class="shared">
+                <span class="sprout"></span>
+                <span class="heart h1">&#9829;</span>
+                <span class="heart h2">&#9829;</span>
+              </div>
+              <div class="face f-b">M</div>
+              <p class="nudge">Maja checked in! &#127881;</p>
+            </div>
+            <div class="scene-text">
+              <p class="scene-step">6 &middot; Together</p>
+              <h3>Grow together</h3>
+              <p>Follow friends and cheer them on. Share a goal and grow one tree together, with one tap each a day.</p>
+            </div>
+          </article>
+
+          <article class="scene" data-reveal>
+            <div class="scene-art art-phone" aria-hidden="true">
+              <div class="phone">
+                <div class="phone-note"><b>Osiris</b><span>Time for today's step! &#128293;</span></div>
+                <div class="phone-icon"></div>
+              </div>
+            </div>
+            <div class="scene-text">
+              <p class="scene-step">7 &middot; In your pocket</p>
+              <h3>On your phone too</h3>
+              <p>Add Osiris to your home screen. A reminder nudges you at the time you pick.</p>
+            </div>
+          </article>
+
+          <div class="plans" data-reveal>
+            <h2>Free to start</h2>
+            <div class="plan-row">
+              <div class="plan">
+                <h3>Free</h3>
+                <ul>
+                  <li>3 goals</li>
+                  <li>Daily steps and streak</li>
+                  <li>Orbs, topaz and friends</li>
+                  <li>5 coach messages a day</li>
+                </ul>
+              </div>
+              <div class="plan is-plus">
+                <h3>Plus <small>coming soon</small></h3>
+                <ul>
+                  <li>Up to 8 goals</li>
+                  <li>Unlimited coach</li>
+                  <li>Weekly review</li>
+                  <li>No ad screen</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq" data-reveal>
+            <h2>Quick questions</h2>
+            <details>
+              <summary>How much time does it take?</summary>
+              <p>One step a day, about 5 to 30 minutes. You pick how much time you have.</p>
+            </details>
+            <details>
+              <summary>What if I miss a day?</summary>
+              <p>Your flame goes grey, but your network stays. A freeze keeps the streak, and you can start again tomorrow.</p>
+            </details>
+            <details>
+              <summary>What kind of goals work?</summary>
+              <p>Almost anything you can practise: fitness, a language, an instrument, school, sleep, habits.</p>
+            </details>
+            <details>
+              <summary>Do I need to download anything?</summary>
+              <p>No. It works in your browser. You can add it to your home screen like an app.</p>
+            </details>
+          </div>
+
+          <!-- One flame drawing, reused by the week row above. -->
+          <svg class="defs" aria-hidden="true" focusable="false">
+            <symbol id="w-flame" viewBox="0 0 24 28">
+              <path class="outer" d="M12 1.5c.6 4-1.6 6.3-3.7 8.6C6.2 12.4 4 14.8 4 18.6 4 23.2 7.6 26.5 12 26.5s8-3.3 8-7.9c0-3.4-1.6-5.6-3-7.4-.4 1.7-1.3 2.9-2.7 3.4.6-4.6-.4-8.7-2.3-11.2Z"></path>
+              <path class="inner" d="M12 13.5c-.2 2.3-1.4 3.3-2.4 4.5-.8.9-1.4 1.9-1.4 3.2 0 2.2 1.7 3.8 3.8 3.8s3.8-1.6 3.8-3.8c0-1.6-.8-2.8-1.6-3.7-.3 1-.9 1.6-1.6 1.8.2-2.2-.1-4.2-.6-5.8Z"></path>
+            </symbol>
+          </svg>
         </section>
 
         <section class="closing">
@@ -451,6 +654,7 @@
     </div>
 
     <script src="/js/welcome-demo.js"></script>
+    <script src="/js/welcome-more.js"></script>
     <script src="/js/sheet-drag.js"></script>
     <script src="/js/app-install.js"></script>
   </body>
