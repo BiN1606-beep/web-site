@@ -512,6 +512,9 @@ local function handle_progress_tree()
     if body.action == "step_guide" then
         return coach.step_guide(user, row, body)
     end
+    if body.action == "step_sources" then
+        return coach.step_sources(user, row, body)
+    end
     if body.action == "evolve" then
         return coach.evolve(user, row, body, plus.max_goals(user.id))
     end

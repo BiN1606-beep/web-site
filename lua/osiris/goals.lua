@@ -9,6 +9,7 @@ local M = {}
 local common = require "osiris.common"
 local topaz = require "osiris.topaz"
 local plus = require "osiris.plus"
+local sources = require "osiris.sources"
 
 local database_query = common.database_query
 local decode_json_value = common.decode_json_value
@@ -89,6 +90,9 @@ local function validate_tree(tree)
             step.time = nil
         end
         step.how = valid_how_list(step.how)
+        -- Sources are only ever picked later from the checked list
+        -- (coach.step_sources), never taken from a new roadmap.
+        step.source_ids = nil
         if step.tasks ~= nil then
             if type(step.tasks) ~= "table" or #step.tasks > 4 then
                 return false, "step " .. index .. " has an invalid task list"
@@ -246,6 +250,13 @@ local function progress_tree_view(row, dates)
     local completed = completed_steps(steps, completed_count, dates and dates[tonumber(row.id)],
         dates and dates.proofs and dates.proofs[tonumber(row.id)])
     local current = steps[completed_count + 1]
+    if current then
+        -- The browser gets titles and links from the checked list
+        -- (sources.lua), never anything stored in the step itself.
+        current.sources_checked = type(current.source_ids) == "table"
+        current.sources = sources.resolve(current.source_ids)
+        current.source_ids = nil
+    end
     return {
         exists = true,
         id = tonumber(row.id),

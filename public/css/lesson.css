@@ -913,3 +913,148 @@ html.is-dark .step-done-today b {
     animation: none !important;
   }
 }
+
+/* "Sources" (js/lesson.js): a small book icon in the top bar, next to the
+   progress bar. Tapping it opens a little popup with the checked pages, so
+   it never takes space from the task itself. */
+.lesson-top {
+  position: relative;
+}
+
+.lesson-sources-slot:empty {
+  display: none;
+}
+
+.lesson-sources summary {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: var(--muted);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  opacity: 0.75;
+  transition: opacity 150ms ease, background 150ms ease;
+}
+
+.lesson-sources summary::-webkit-details-marker {
+  display: none;
+}
+
+.lesson-sources summary:hover,
+.lesson-sources[open] summary {
+  background: var(--surface);
+  opacity: 1;
+}
+
+/* A little open book drawn with borders, no icon file needed. */
+.lesson-sources-icon {
+  width: 1.05rem;
+  height: 0.85rem;
+  border: 2px solid var(--muted);
+  border-radius: 0.15rem 0.15rem 0.3rem 0.3rem;
+  background: linear-gradient(var(--muted), var(--muted)) center / 2px 100% no-repeat;
+}
+
+.lesson-sources[open] .lesson-sources-icon,
+.lesson-sources summary:hover .lesson-sources-icon {
+  border-color: var(--accent);
+  background-image: linear-gradient(var(--accent), var(--accent));
+}
+
+/* How many sources there are, as a tiny dot-number on the icon. */
+.lesson-sources-count {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.1rem;
+  display: grid;
+  place-items: center;
+  min-width: 0.95rem;
+  height: 0.95rem;
+  padding: 0 0.2rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--panel);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lesson-sources-count[hidden] {
+  display: none;
+}
+
+.lesson-sources-body {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  gap: 0.5rem;
+  width: min(20rem, 100%);
+  padding: 0.8rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: 0 12px 30px var(--shadow);
+  animation: lesson-pop-in 200ms ease-out both;
+}
+
+.lesson-sources-heading {
+  font-size: 0.9rem;
+}
+
+.lesson-sources-content {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.lesson-sources-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-sources-list a {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.7rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.lesson-sources-list a:hover b {
+  color: var(--accent);
+}
+
+.lesson-sources-list a:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.lesson-sources-list b {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.lesson-sources-list span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.lesson-sources-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.lesson-sources-note:empty {
+  display: none;
+}

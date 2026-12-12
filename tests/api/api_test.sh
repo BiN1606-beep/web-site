@@ -56,7 +56,7 @@ echo "first goal interview ok"
 
 code=$(curl -sS -c $J -o /tmp/out -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d '{"email":"t@test.se","password":"averylongpassword1"}')
 [ "$code" = 201 ] || { cat /tmp/out; fail "signup $code"; }
-psql -q -v ON_ERROR_STOP=1 -c "INSERT INTO user_progress_trees (user_id, tree_data, completed_count, is_active) SELECT id, '{\"goal\":\"G\",\"area\":\"Health\",\"summary\":\"s\",\"steps\":[{\"title\":\"s1\",\"description\":\"d\",\"why\":\"w\"},{\"title\":\"s2\",\"description\":\"d\",\"why\":\"w\",\"how\":[\"a\",\"b\"]},{\"title\":\"s3\",\"description\":\"d\",\"why\":\"w\"}]}', 0, true FROM auth_users WHERE email='t@test.se'"
+psql -q -v ON_ERROR_STOP=1 -c "INSERT INTO user_progress_trees (user_id, tree_data, completed_count, is_active) SELECT id, '{\"goal\":\"G\",\"area\":\"Health\",\"summary\":\"s\",\"steps\":[{\"title\":\"s1\",\"description\":\"d\",\"why\":\"w\"},{\"title\":\"s2\",\"description\":\"d\",\"why\":\"w\",\"how\":[\"a\",\"b\"],\"source_ids\":[\"nhs-sleep\",\"made-up\",\"nhs-sleep\"]},{\"title\":\"s3\",\"description\":\"d\",\"why\":\"w\"}]}', 0, true FROM auth_users WHERE email='t@test.se'"
 
 curl -sS -b $J -o /tmp/out $B/api/progress-tree
 jq -e '.reminders_key | startswith("B") and length == 87' /tmp/out >/dev/null || fail "reminders_key"
@@ -85,6 +85,11 @@ echo "complete ok (date saved, own check-in kept)"
 [ "$(post '{"action":"step_guide","expectedStep":1}')" = 200 ] || { cat /tmp/out; fail "guide cached"; }
 jq -e '.tree.current_step.how == ["a","b"]' /tmp/out >/dev/null || fail "guide how"
 echo "step guide (saved how-to) ok"
+# Sources come only from the checked list in lua/osiris/sources.lua: an
+# unknown id is dropped, a repeat shown once, and the link is the list's own.
+[ "$(post '{"action":"step_sources","expectedStep":1}')" = 200 ] || { cat /tmp/out; fail "sources cached"; }
+jq -e '.tree.current_step.sources_checked == true and (.tree.current_step | has("source_ids") | not) and .tree.current_step.sources == [{"title":"Fall asleep faster and sleep better","publisher":"NHS","url":"https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/"}]' /tmp/out >/dev/null || { cat /tmp/out; fail "sources resolved from the list"; }
+echo "step sources (checked list only) ok"
 
 [ "$(post "{\"action\":\"undo_step\",\"expectedStep\":5,\"day\":\"$TODAY\"}")" = 409 ] || fail "stale undo"
 [ "$(post "{\"action\":\"undo_step\",\"expectedStep\":1,\"day\":\"$TODAY\"}")" = 200 ] || { cat /tmp/out; fail undo; }
@@ -121,6 +126,10 @@ echo "topaz orbs and freezes ok"
 
 [ "$(post '{"action":"step_guide","expectedStep":0}')" = 502 ] || { cat /tmp/out; fail "guide without AI should be 502/503"; }
 echo "step guide without AI fails cleanly: $(jq -r .error /tmp/out)"
+[ "$(post '{"action":"step_sources","expectedStep":0}')" = 502 ] || { cat /tmp/out; fail "sources without AI should be 502"; }
+[ "$(post '{"action":"step_guide","expectedStep":5}')" = 409 ] || fail "stale guide"
+jq -e '.tree.current_step.sources_checked == false and .tree.current_step.sources == {}' /tmp/out >/dev/null || { cat /tmp/out; fail "unchecked step has no sources"; }
+echo "step sources without AI fail cleanly"
 
 SUB='{"endpoint":"https://fcm.googleapis.com/fcm/send/abc","keys":{"p256dh":"BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM","auth":"tBHItJI5svbpez7KI4CCXg"}}'
 [ "$(post "{\"action\":\"reminder_subscribe\",\"subscription\":$SUB,\"timezone\":\"Europe/Stockholm\",\"hour\":20}")" = 200 ] || { cat /tmp/out; fail subscribe; }
