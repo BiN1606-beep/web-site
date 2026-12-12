@@ -92,6 +92,7 @@ const buildLessonCards = (step) => {
     why: step.why ? shortWhy(step.why) : "",
     how,
     tip: step.tip || "",
+    sources: true,
     button: "Let's go",
     secondary: how.length ? "" : "Show me how",
   }];
@@ -102,6 +103,7 @@ const buildLessonCards = (step) => {
     title: tasks.length ? "" : step.title,
     tasks,
     minutes: tasks.length ? 0 : timerMinutes(step.time),
+    sources: true,
     button: "I did it",
     secondary: "Not yet",
   });
@@ -244,6 +246,84 @@ const tickTask = (index, row) => {
   drawTasksButton();
 };
 
+// "Sources": a small fold-out tab under the step and the tasks with the
+// trusted pages that back up today's advice. The links come from a checked
+// list on the server (lua/osiris/sources.lua), never from the AI, and are
+// asked for the first time the tab is opened.
+let lessonSourcesOpen = false;
+let lessonSourcesError = "";
+let lessonSourcesLoading = false;
+
+const fillSources = (box, step) => {
+  const list = Array.isArray(step?.sources) ? step.sources : [];
+  const body = box.querySelector(".lesson-sources-body");
+  const count = box.querySelector(".lesson-sources-count");
+  count.textContent = list.length ? String(list.length) : "";
+  count.hidden = !list.length;
+  if (!step?.sources_checked) {
+    body.replaceChildren(lessonEl("p", "lesson-sources-note",
+      lessonSourcesError || (lessonSourcesLoading ? "Checking trusted sources..." : "")));
+    return;
+  }
+  if (!list.length) {
+    body.replaceChildren(lessonEl("p", "lesson-sources-note",
+      "No trusted page fits this exact step. It's your coach's own idea."));
+    return;
+  }
+  const links = lessonEl("ul", "lesson-sources-list");
+  for (const source of list) {
+    const link = lessonEl("a");
+    // Only https links, and only the ones the server picked from its list.
+    if (!/^https:\/\//.test(source.url)) continue;
+    link.href = source.url;
+    // A new tab on the web. In the phone app a plain link is better: the app
+    // sends pages from other sites to the phone's own browser.
+    if (!window.osirisNative?.isApp) link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.append(lessonEl("b", "", source.title), lessonEl("span", "", source.publisher));
+    const item = lessonEl("li");
+    item.append(link);
+    links.append(item);
+  }
+  body.replaceChildren(links, lessonEl("p", "lesson-sources-note", "Checked pages from health services, schools and experts."));
+};
+
+const askForSources = async (box) => {
+  const step = progressTreeState?.current_step;
+  if (!step || step.sources_checked || lessonSourcesLoading) return;
+  lessonSourcesLoading = true;
+  lessonSourcesError = "";
+  fillSources(box, step);
+  try {
+    // The answer redraws the lesson (refreshLesson), which keeps this tab open.
+    await postProgressTree({ action: "step_sources", expectedStep: progressTreeState.completed_count });
+  } catch (error) {
+    lessonSourcesError = `${error.message} Close and open the tab to try again.`;
+    fillSources(box, progressTreeState?.current_step);
+  } finally {
+    lessonSourcesLoading = false;
+  }
+};
+
+const buildSourcesTab = () => {
+  const box = lessonEl("details", "lesson-sources");
+  const summary = lessonEl("summary");
+  const count = lessonEl("span", "lesson-sources-count");
+  summary.append(lessonEl("span", "lesson-sources-icon"), lessonEl("span", "", "Sources"), count);
+  box.append(summary, lessonEl("div", "lesson-sources-body"));
+  box.open = lessonSourcesOpen;
+  fillSources(box, progressTreeState?.current_step);
+  box.addEventListener("toggle", () => {
+    lessonSourcesOpen = box.open;
+    if (box.open) {
+      if (lessonSourcesError) lessonSourcesError = "";
+      fillSources(box, progressTreeState?.current_step);
+      askForSources(box);
+    }
+  });
+  return box;
+};
+
 const drawIntroExtra = (card) => {
   const parts = [];
   if (card.why) parts.push(lessonEl("p", "lesson-why", card.why));
@@ -253,6 +333,7 @@ const drawIntroExtra = (card) => {
     parts.push(list);
   }
   if (card.tip) parts.push(lessonEl("p", "lesson-tip", card.tip));
+  if (card.sources) parts.push(buildSourcesTab());
   lessonExtra.replaceChildren(...parts);
 };
 
@@ -290,6 +371,7 @@ const drawTasksExtra = (card) => {
     wait.append(lessonEl("b", "", "..."), lessonEl("span", "", "until you can finish"));
     parts.unshift(wait);
   }
+  if (card.sources) parts.push(buildSourcesTab());
   lessonExtra.replaceChildren(...parts);
   lessonCard.classList.toggle("has-big-timer", !card.tasks.length && card.minutes > 0);
 };
@@ -484,6 +566,8 @@ const openLesson = () => {
     lessonUnlockAt = null;
     lessonPhoto = "";
     lessonClockStep = lessonStepNumber;
+    lessonSourcesOpen = false;
+    lessonSourcesError = "";
   }
   lessonCards = buildLessonCards(step);
   lessonCheer.textContent = "";
@@ -692,6 +776,8 @@ const refreshLesson = (tree) => {
   const wasOnIntro = lessonCards[lessonIndex]?.kind === "intro";
   lessonCards = buildLessonCards(tree.current_step);
   if (wasOnIntro) showLessonCard(0);
+  // On the tasks card only the Sources tab is redrawn, so ticks and timers stay.
+  else lessonExtra.querySelectorAll(".lesson-sources").forEach((box) => fillSources(box, tree.current_step));
 };
 
 // If the coach couldn't answer, put the "ask" card's button back.
