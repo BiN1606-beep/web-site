@@ -256,7 +256,7 @@ let lessonSourcesLoading = false;
 
 const fillSources = (box, step) => {
   const list = Array.isArray(step?.sources) ? step.sources : [];
-  const body = box.querySelector(".lesson-sources-body");
+  const body = box.querySelector(".lesson-sources-content");
   const count = box.querySelector(".lesson-sources-count");
   count.textContent = list.length ? String(list.length) : "";
   count.hidden = !list.length;
@@ -305,12 +305,28 @@ const askForSources = async (box) => {
   }
 };
 
+// The tab is a small book icon in the lesson's top bar, next to the progress
+// bar, so it never pushes the task down. It opens a little popup.
+const lessonSourcesSlot = lessonEl("div", "lesson-sources-slot");
+document.querySelector(".lesson-top").append(lessonSourcesSlot);
+// Tapping anywhere else in the lesson closes the popup.
+lessonDialog.addEventListener("click", (event) => {
+  const box = lessonSourcesSlot.querySelector(".lesson-sources");
+  if (box?.open && !box.contains(event.target)) box.open = false;
+});
+
 const buildSourcesTab = () => {
   const box = lessonEl("details", "lesson-sources");
   const summary = lessonEl("summary");
   const count = lessonEl("span", "lesson-sources-count");
-  summary.append(lessonEl("span", "lesson-sources-icon"), lessonEl("span", "", "Sources"), count);
-  box.append(summary, lessonEl("div", "lesson-sources-body"));
+  summary.setAttribute("aria-label", "Sources: where this advice comes from");
+  summary.title = "Sources";
+  summary.append(lessonEl("span", "lesson-sources-icon"), count);
+  const body = lessonEl("div", "lesson-sources-body");
+  body.prepend(lessonEl("b", "lesson-sources-heading", "Sources"));
+  const content = lessonEl("div", "lesson-sources-content");
+  body.append(content);
+  box.append(summary, body);
   box.open = lessonSourcesOpen;
   fillSources(box, progressTreeState?.current_step);
   box.addEventListener("toggle", () => {
@@ -333,7 +349,6 @@ const drawIntroExtra = (card) => {
     parts.push(list);
   }
   if (card.tip) parts.push(lessonEl("p", "lesson-tip", card.tip));
-  if (card.sources) parts.push(buildSourcesTab());
   lessonExtra.replaceChildren(...parts);
 };
 
@@ -371,7 +386,6 @@ const drawTasksExtra = (card) => {
     wait.append(lessonEl("b", "", "..."), lessonEl("span", "", "until you can finish"));
     parts.unshift(wait);
   }
-  if (card.sources) parts.push(buildSourcesTab());
   lessonExtra.replaceChildren(...parts);
   lessonCard.classList.toggle("has-big-timer", !card.tasks.length && card.minutes > 0);
 };
@@ -505,6 +519,8 @@ const showLessonCard = (index) => {
   else if (card.kind === "tasks") drawTasksExtra(card);
   else if (card.kind === "proof") drawProofExtra(card);
   else lessonExtra.replaceChildren();
+  if (card.sources) lessonSourcesSlot.replaceChildren(buildSourcesTab());
+  else lessonSourcesSlot.replaceChildren();
   // Replay the slide-in animation for every new card.
   lessonCard.classList.remove("is-entering");
   void lessonCard.offsetWidth;
@@ -777,7 +793,7 @@ const refreshLesson = (tree) => {
   lessonCards = buildLessonCards(tree.current_step);
   if (wasOnIntro) showLessonCard(0);
   // On the tasks card only the Sources tab is redrawn, so ticks and timers stay.
-  else lessonExtra.querySelectorAll(".lesson-sources").forEach((box) => fillSources(box, tree.current_step));
+  else lessonSourcesSlot.querySelectorAll(".lesson-sources").forEach((box) => fillSources(box, tree.current_step));
 };
 
 // If the coach couldn't answer, put the "ask" card's button back.

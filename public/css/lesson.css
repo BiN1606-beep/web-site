@@ -914,71 +914,72 @@ html.is-dark .step-done-today b {
   }
 }
 
-/* "Sources" under the step and the tasks (js/lesson.js): a small tab that
-   folds out into a short list of checked pages. */
-.lesson-sources {
-  border: 1px solid var(--panel-border);
-  border-radius: 0.9rem;
-  background: var(--surface);
+/* "Sources" (js/lesson.js): a small book icon in the top bar, next to the
+   progress bar. Tapping it opens a little popup with the checked pages, so
+   it never takes space from the task itself. */
+.lesson-top {
+  position: relative;
+}
+
+.lesson-sources-slot:empty {
+  display: none;
 }
 
 .lesson-sources summary {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.6rem;
-  padding: 0.45rem 0.85rem;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
   color: var(--muted);
-  font-size: 0.92rem;
-  font-weight: 600;
   list-style: none;
   cursor: pointer;
   user-select: none;
+  opacity: 0.75;
+  transition: opacity 150ms ease, background 150ms ease;
 }
 
 .lesson-sources summary::-webkit-details-marker {
   display: none;
 }
 
-.lesson-sources summary::after {
-  content: "";
-  width: 0.45rem;
-  height: 0.45rem;
-  margin-left: auto;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(45deg);
-  transition: transform 180ms ease;
-}
-
-.lesson-sources[open] summary::after {
-  transform: rotate(-135deg);
-}
-
+.lesson-sources summary:hover,
 .lesson-sources[open] summary {
-  color: var(--text);
+  background: var(--surface);
+  opacity: 1;
 }
 
 /* A little open book drawn with borders, no icon file needed. */
 .lesson-sources-icon {
-  flex: none;
-  width: 1rem;
-  height: 0.8rem;
-  border: 2px solid var(--accent);
+  width: 1.05rem;
+  height: 0.85rem;
+  border: 2px solid var(--muted);
   border-radius: 0.15rem 0.15rem 0.3rem 0.3rem;
-  background: linear-gradient(var(--accent), var(--accent)) center / 2px 100% no-repeat;
+  background: linear-gradient(var(--muted), var(--muted)) center / 2px 100% no-repeat;
 }
 
+.lesson-sources[open] .lesson-sources-icon,
+.lesson-sources summary:hover .lesson-sources-icon {
+  border-color: var(--accent);
+  background-image: linear-gradient(var(--accent), var(--accent));
+}
+
+/* How many sources there are, as a tiny dot-number on the icon. */
 .lesson-sources-count {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.1rem;
   display: grid;
   place-items: center;
-  min-width: 1.3rem;
-  height: 1.3rem;
-  padding: 0 0.3rem;
+  min-width: 0.95rem;
+  height: 0.95rem;
+  padding: 0 0.2rem;
   border-radius: 999px;
   background: var(--accent);
   color: var(--panel);
-  font-size: 0.75rem;
+  font-size: 0.62rem;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -987,33 +988,46 @@ html.is-dark .step-done-today b {
 }
 
 .lesson-sources-body {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 5;
   display: grid;
   gap: 0.5rem;
-  padding: 0 0.85rem 0.8rem;
+  width: min(20rem, 100%);
+  padding: 0.8rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: 0 12px 30px var(--shadow);
+  animation: lesson-pop-in 200ms ease-out both;
+}
+
+.lesson-sources-heading {
+  font-size: 0.9rem;
+}
+
+.lesson-sources-content {
+  display: grid;
+  gap: 0.5rem;
 }
 
 .lesson-sources-list {
   display: grid;
-  gap: 0.45rem;
+  gap: 0.4rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.lesson-sources-list li {
-  animation: lesson-pop-in 320ms ease-out both;
-}
-
-.lesson-sources-list li:nth-child(2) { animation-delay: 70ms; }
-.lesson-sources-list li:nth-child(3) { animation-delay: 140ms; }
-
 .lesson-sources-list a {
   display: grid;
   gap: 0.1rem;
-  padding: 0.55rem 0.7rem;
+  padding: 0.5rem 0.65rem;
   border-radius: 0.7rem;
-  background: var(--panel);
+  background: var(--surface);
   color: var(--text);
+  font-size: 0.9rem;
   text-decoration: none;
 }
 
@@ -1032,13 +1046,13 @@ html.is-dark .step-done-today b {
 
 .lesson-sources-list span {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
 }
 
 .lesson-sources-note {
   margin: 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
 }
 
 .lesson-sources-note:empty {
