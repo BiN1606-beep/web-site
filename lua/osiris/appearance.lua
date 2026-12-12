@@ -19,7 +19,7 @@ local THEMES = {
     "nord", "gruvbox", "rose-pine", "solarized", "tokyo-night", "everforest",
 }
 local TEXT_FONTS = {
-    "ibm-plex-sans", "jetbrains-mono-nerd", "inter", "nunito", "lexend",
+    "wikipedia", "ibm-plex-sans", "jetbrains-mono-nerd", "inter", "nunito", "lexend",
     "atkinson", "opendyslexic", "space-grotesk", "outfit", "fraunces", "playfair", "lora",
     "merriweather", "source-serif", "fira-code", "space-mono", "comic-neue",
 }

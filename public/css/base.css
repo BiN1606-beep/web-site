@@ -31,8 +31,13 @@
   --area-relationships: #b03f38;
   --area-money: #2b8580;
   --area-other: #857e72;
-  --font-body: "IBM Plex Sans", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  /* Text and headings use the same font as Wikipedia: the plain sans-serif
+     font of your device (Arial on Windows, Helvetica on Mac, Roboto on
+     Android). Nothing to download. Settings > Appearance can change them. */
+  --font-body: sans-serif;
+  --font-display: sans-serif;
+  /* Only the "Osiris" name in the top left keeps its own font. */
+  --font-brand: "Fraunces", Georgia, "Times New Roman", serif;
 }
 
 html.is-dark {
