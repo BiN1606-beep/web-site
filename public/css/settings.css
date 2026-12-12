@@ -158,3 +158,9 @@ p {
   color: var(--muted);
   max-width: 38rem;
 }
+
+/* "See the start page" in Settings > Osiris app: a link styled as a button. */
+.start-page-link {
+  display: inline-block;
+  text-decoration: none;
+}

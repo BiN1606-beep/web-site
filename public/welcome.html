@@ -26,6 +26,8 @@
     <!-- The "Get the app" chip (js/app-install.js). -->
     <link rel="stylesheet" href="/css/install.css">
     <link rel="stylesheet" href="/css/sheet-drag.css">
+    <!-- Light or dark, before the styles (js/welcome-theme.js). -->
+    <script src="/js/welcome-theme.js"></script>
     <style>
       /* Same fonts and colors as the rest of the site (public/css/base.css). */
       :root {
@@ -46,22 +48,22 @@
         --font-display: "Fraunces", Georgia, "Times New Roman", serif;
       }
 
-      @media (prefers-color-scheme: dark) {
-        :root {
-          color-scheme: dark;
-          --base: #15140f;
-          --surface: #221f19;
-          --border: #36322a;
-          --text: #ece6d9;
-          --muted: #a8a091;
-          --accent: #8cc29f;
-          --accent-soft: rgba(140, 194, 159, 0.14);
-          --button-text: #15140f;
-          --leaf: #9bcf86;
-          --sun: #e3b25c;
-          --learning: #8fb3dd;
-          --mind: #dc9ab8;
-        }
+      /* Dark: js/welcome-theme.js adds "is-dark" from the site's
+         light/dark cookie, or the device's own mode when there is none. */
+      :root.is-dark {
+        color-scheme: dark;
+        --base: #15140f;
+        --surface: #221f19;
+        --border: #36322a;
+        --text: #ece6d9;
+        --muted: #a8a091;
+        --accent: #8cc29f;
+        --accent-soft: rgba(140, 194, 159, 0.14);
+        --button-text: #15140f;
+        --leaf: #9bcf86;
+        --sun: #e3b25c;
+        --learning: #8fb3dd;
+        --mind: #dc9ab8;
       }
 
       h1,
