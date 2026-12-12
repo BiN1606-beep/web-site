@@ -14,7 +14,7 @@ r() { rpost $J "$1"; }
 [ "$(curl -sS -o /dev/null -w '%{http_code}' $B/api/routines)" = 401 ] || fail "routines signed out"
 for jar in $J $J2; do
     n=$([ $jar = $J ] && echo r1 || echo r2)
-    code=$(curl -sS -c $jar -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d "{\"email\":\"$n@test.se\",\"password\":\"averylongpassword1\"}")
+    code=$(curl -sS -c $jar -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -X POST $B/api/auth/signup -d "{\"email\":\"$n@test.se\",\"password\":\"averylongpassword1\",\"birthYear\":2000,\"birthMonth\":1,\"acceptTerms\":true}")
     [ "$code" = 201 ] || fail "signup $n $code"
 done
 

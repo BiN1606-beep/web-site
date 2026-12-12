@@ -32,15 +32,15 @@
 local M = {}
 
 -- Where the page may load things from. 'self' is osiris-ai.se itself.
--- Google Fonts serves the fonts (the stylesheet from fonts.googleapis.com,
--- the font files from fonts.gstatic.com). Inline style attributes stay
+-- Fonts come from our own server too (public/fonts, css/fonts*.css), so no
+-- visitor's IP address is sent to a font service. Inline style attributes stay
 -- allowed because d3 and the theme code set colors and positions that way;
 -- styles cannot run code, so this is a small risk.
 local CONTENT_SECURITY_POLICY = table.concat({
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data: blob:",
     "connect-src 'self'",
     "manifest-src 'self'",

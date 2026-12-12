@@ -7,6 +7,7 @@
 local cjson = require "cjson.safe"
 local M = {}
 local common = require "osiris.common"
+local consent = require "osiris.consent"
 
 local respond = common.respond
 local set_cookie = common.set_cookie
@@ -91,13 +92,26 @@ local function handle_signup()
         })
     end
 
+    -- Age and terms (lua/osiris/consent.lua): Osiris is for 13 and up, and
+    -- the terms and privacy policy are accepted with the box on the form.
+    if body.acceptTerms ~= true then
+        return respond(ngx.HTTP_BAD_REQUEST, { error = "Tick the box to accept the terms and privacy policy." })
+    end
+    local age = consent.check_age(body.birthYear, body.birthMonth)
+    if not age then
+        return respond(ngx.HTTP_BAD_REQUEST, { error = "Pick the year and month you were born." })
+    end
+    if age == "too_young" then
+        return respond(ngx.HTTP_FORBIDDEN, { error = consent.TOO_YOUNG_MESSAGE, too_young = true })
+    end
+
     local email = string.lower(body.email)
     local rows = database_query([[
-        INSERT INTO public.auth_users (email, password_hash)
-        VALUES ($1, crypt($2, gen_salt('bf', 12)))
+        INSERT INTO public.auth_users (email, password_hash, birth_year, birth_month, terms_version, terms_accepted_at)
+        VALUES ($1, crypt($2, gen_salt('bf', 12)), $3, $4, $5, now())
         ON CONFLICT (email) DO NOTHING
         RETURNING id, email
-    ]], email, body.password)
+    ]], email, body.password, tonumber(body.birthYear), tonumber(body.birthMonth), consent.TERMS_VERSION)
     if not rows then
         return respond(ngx.HTTP_SERVICE_UNAVAILABLE, { error = "Could not create your account." })
     end
@@ -120,6 +134,7 @@ end
 local MAX_LOGIN_FAILURES = 10
 local LOGIN_FAILURE_WINDOW = "15 minutes"
 local LOGIN_LOCK_TIME = "15 minutes"
+local BANNED_MESSAGE = "This account was closed for breaking the community rules (osiris-ai.se/terms)."
 local LOCKED_MESSAGE = "Too many wrong passwords for this email. Wait 15 minutes and try again."
 
 -- A bcrypt salt (cost 12, like real passwords) for emails without an
@@ -191,7 +206,7 @@ local function handle_login()
     -- way a wrong email takes as long as a wrong password, and the timing
     -- doesn't tell anyone which emails have an account.
     local rows = database_query([[
-        SELECT account.id, account.email,
+        SELECT account.id, account.email, account.banned_at IS NOT NULL AS banned,
             crypt($2, COALESCE(account.password_hash, $3)) = account.password_hash AS password_ok
         FROM (SELECT 1) AS always_one_row
         LEFT JOIN public.auth_users AS account ON account.email = $1
@@ -208,6 +223,9 @@ local function handle_login()
         return respond(ngx.HTTP_UNAUTHORIZED, { error = "Email or password is incorrect." })
     end
     database_query("DELETE FROM public.auth_login_failures WHERE email = $1", email)
+    if account.banned == true or account.banned == "t" then
+        return respond(ngx.HTTP_FORBIDDEN, { error = BANNED_MESSAGE })
+    end
     if not create_session(account.id, body.rememberMe == true) then
         return respond(ngx.HTTP_SERVICE_UNAVAILABLE, { error = "Could not start your session." })
     end
@@ -339,6 +357,12 @@ local function handle_profile()
         return respond(ngx.HTTP_BAD_REQUEST, {
             error = "Check your profile details. Bio must be 250 characters or fewer and goals must be 1000 characters or fewer.",
         })
+    end
+    -- Others can see your name and bio: no bad words (lua/osiris/moderation.lua).
+    if not require("osiris.moderation").refuse_bad_words({
+        { body.displayName, true }, { body.bio }, { body.goals },
+    }) then
+        return
     end
 
     local rows = database_query([[

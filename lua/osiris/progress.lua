@@ -15,6 +15,7 @@ local appearance = require "osiris.appearance"
 local topaz = require "osiris.topaz"
 local plus = require "osiris.plus"
 local step_proof = require "osiris.step_proof"
+local consent = require "osiris.consent"
 
 local respond = common.respond
 local database_query = common.database_query
@@ -509,10 +510,14 @@ local function handle_progress_tree()
         return respond(ngx.HTTP_OK, { tree = progress_tree_payload(undone[1], user.id), undone = true })
     end
 
+    -- Everything that sends the user's words to the AI coach needs their
+    -- OK first (lua/osiris/consent.lua). The page asks and tries again.
     if body.action == "step_guide" then
+        if not consent.require_ai(user) then return end
         return coach.step_guide(user, row, body)
     end
     if body.action == "evolve" then
+        if not consent.require_ai(user) then return end
         return coach.evolve(user, row, body, plus.max_goals(user.id))
     end
     -- "I want Plus" on the Plus screen, before Plus can be bought.
@@ -530,6 +535,7 @@ local function handle_progress_tree()
         return respond(ngx.HTTP_OK, { plus = plus.status(user.id) })
     end
     if body.action == "weekly_review" then
+        if not consent.require_ai(user) then return end
         return coach.weekly_review(user, row, body)
     end
 
@@ -606,6 +612,7 @@ local function handle_progress_tree()
     end
 
     -- Everything else is a conversation with the AI coach.
+    if not consent.require_ai(user) then return end
     return coach.converse(user, row, body)
 end
 

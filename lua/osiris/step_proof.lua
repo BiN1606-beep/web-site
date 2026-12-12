@@ -19,6 +19,7 @@
 
 local common = require "osiris.common"
 local coach = require "osiris.coach"
+local consent = require "osiris.consent"
 
 local M = {}
 local respond = common.respond
@@ -130,6 +131,8 @@ function M.check(user, row, tree, step, body)
             })
             return nil
         end
+        -- The coach (an AI) reads the line, so the user's OK is needed.
+        if not consent.require_ai(user) then return nil end
         local verdict = coach.check_step_proof(tree.goal, step, text)
         if not verdict.ok then
             respond(422, { error = verdict.reply, proof_rejected = true })

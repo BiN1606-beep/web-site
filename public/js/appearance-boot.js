@@ -60,7 +60,7 @@ if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     if (typeof look === "string") root.dataset.look = look;
     if (typeof saved.heading === "string") root.style.setProperty("--font-display", saved.heading);
     if (typeof saved.text === "string") root.style.setProperty("--font-body", saved.text);
-    if (typeof saved.fonts === "string" && saved.fonts.startsWith("https://fonts.googleapis.com/")) {
+    if (typeof saved.fonts === "string" && saved.fonts === "/css/fonts-extra.css") {
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = saved.fonts;

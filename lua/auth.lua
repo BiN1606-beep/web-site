@@ -15,6 +15,8 @@ local routines = require "osiris.routines"
 -- Only registers the Topaz card in the dev tools panel.
 require "osiris.topaz_dev"
 require "osiris.plus_dev"
+-- The word filter, the Reports card in Dev tools and the daily clean-up.
+require "osiris.moderation"
 
 local respond = common.respond
 local current_user = common.current_user
@@ -112,6 +114,9 @@ function M.handle_request()
         return handle_login()
     elseif path == "/api/auth/logout" then
         return handle_logout()
+    elseif path == "/api/auth/consent" then
+        -- Age, terms and the AI coach question (lua/osiris/consent.lua).
+        return require("osiris.consent").handle_consent()
     elseif path == "/api/auth/delete-account" then
         return accounts.handle_delete_account()
     elseif path == "/api/auth/me" then
